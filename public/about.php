@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of mesamatrix.
  *
@@ -19,7 +21,11 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-require_once "../src/base.php";
+use Mesamatrix\Controller\AboutController;
+use Mesamatrix\Kernel;
 
-$controller = new Mesamatrix\Controller\AboutController();
+/** @var Kernel $kernel */
+$kernel = require __DIR__ . '/../src/bootstrap.php';
+
+$controller = new AboutController($kernel->config, $kernel->logger, $kernel->paths);
 $controller->writeHtml();

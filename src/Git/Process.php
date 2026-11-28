@@ -24,31 +24,19 @@ declare(strict_types=1);
 
 namespace Mesamatrix\Git;
 
-use Mesamatrix\Mesamatrix;
-
+/**
+ * A git process running in the given git directory.
+ *
+ * Use ProcessFactory to create instances.
+ */
 class Process extends \Symfony\Component\Process\Process
 {
     /**
-     * @param string[] $arguments The list of arguments.
+     * @param string $gitDir The git directory, used as working directory.
+     * @param string[] $arguments The list of git arguments.
      */
-    public function __construct(array $arguments = array())
+    public function __construct(string $gitDir, array $arguments = array())
     {
-        // Replace '@gitDir@' by Mesa Git directory.
-        $gitDir = Mesamatrix::path(Mesamatrix::$config->getValue("info", "private_dir")) . "/";
-        $gitDir .= Mesamatrix::$config->getValue("git", "mesa_dir", "mesa.git");
-        foreach ($arguments as &$arg) {
-            $arg = str_replace('@gitDir@', $gitDir, $arg);
-        }
-
-        // Ensure existence of the Mesa Git directory.
-        if (!is_dir($gitDir)) {
-            if (!mkdir($gitDir)) {
-                Mesamatrix::$logger->critical('Couldn\'t create directory `' . $gitDir . '`.');
-                exit(1);
-            }
-        }
-
-        $command = array_merge([ 'git' ], $arguments);
-        parent::__construct($command, $gitDir);
+        parent::__construct(array_merge([ 'git' ], $arguments), $gitDir);
     }
 }

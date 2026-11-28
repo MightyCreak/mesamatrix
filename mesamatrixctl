@@ -1,5 +1,6 @@
 #!/usr/bin/env php
 <?php
+
 /*
  * This file is part of mesamatrix.
  *
@@ -19,9 +20,25 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-require_once "src/base.php";
+use Mesamatrix\Console\Application;
+use Mesamatrix\Console\Command;
+use Mesamatrix\Git\ProcessFactory;
+use Mesamatrix\Kernel;
+
+/** @var Kernel $kernel */
+$kernel = require __DIR__ . '/src/bootstrap.php';
+$config = $kernel->config;
 
 ini_set('display_errors', '1');
 
-$cliApp = new Mesamatrix\Console\Application();
+$mesaGitDir = $kernel->paths->gitDir($config->getValue('git', 'mesa_dir', 'mesa.git'));
+$git = new ProcessFactory($mesaGitDir);
+
+$mesamatrixVersion = $config->getValue('info', 'version');
+$cliApp = new Application($mesamatrixVersion, $kernel->logger);
+$cliApp->addCommands([
+    new Command\Parse($config, $kernel->logger, $kernel->paths, $git),
+    new Command\Setup($config, $git),
+    new Command\Fetch($config, $git),
+]);
 $cliApp->run();

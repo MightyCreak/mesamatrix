@@ -21,11 +21,15 @@
 
 namespace Mesamatrix\Controller;
 
+use Mesamatrix\Config;
+use Mesamatrix\Paths;
+use Psr\Log\LoggerInterface;
+
 class BotController extends BaseController
 {
-    public function __construct()
+    public function __construct(Config $config, LoggerInterface $logger, Paths $paths)
     {
-        parent::__construct();
+        parent::__construct($config, $logger, $paths);
 
         $this->setShowMenu(false);
     }

@@ -23,7 +23,6 @@ declare(strict_types=1);
 
 namespace Mesamatrix\Tests\Parser;
 
-use Mesamatrix\Mesamatrix;
 use Mesamatrix\Parser\Constants;
 use Mesamatrix\Parser\Matrix;
 use Mesamatrix\Parser\Parser;
@@ -44,8 +43,7 @@ final class ParserTest extends TestCase
     #[Depends('testCanInstantiate')]
     public function testCanParseContent(Parser $parser): void
     {
-        Mesamatrix::init();
-        $commitFilePath = Mesamatrix::path('tests/resources/commits/features.txt');
+        $commitFilePath = dirname(__DIR__) . '/resources/commits/features.txt';
 
         $contents = file_get_contents($commitFilePath);
         $this->assertNotFalse($contents);
@@ -58,8 +56,7 @@ final class ParserTest extends TestCase
     #[Depends('testCanInstantiate')]
     public function testCanParseFile(Parser $parser): Matrix
     {
-        Mesamatrix::init();
-        $commitFilePath = Mesamatrix::path('tests/resources/commits/features.txt');
+        $commitFilePath = dirname(__DIR__) . '/resources/commits/features.txt';
 
         $matrix = $parser->parseFile($commitFilePath);
 

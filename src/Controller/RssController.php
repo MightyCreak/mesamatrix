@@ -23,7 +23,9 @@ declare(strict_types=1);
 
 namespace Mesamatrix\Controller;
 
-use Mesamatrix\Mesamatrix;
+use Mesamatrix\Config;
+use Mesamatrix\Paths;
+use Psr\Log\LoggerInterface;
 use Suin\RSSWriter\Feed as RSSFeed;
 use Suin\RSSWriter\Channel as RSSChannel;
 use Suin\RSSWriter\Item as RSSItem;
@@ -34,16 +36,18 @@ class RssController
 {
     private readonly HttpRequest $request;
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly Config $config,
+        private readonly LoggerInterface $logger,
+        private readonly Paths $paths,
+    ) {
         $this->request = HttpRequest::createFromGlobals();
     }
 
     public function run(): void
     {
-        $featuresXmlFilepath = Mesamatrix::path(Mesamatrix::$config->getValue("info", "xml_file"));
-        $rssFilepath = Mesamatrix::path(Mesamatrix::$config->getValue('info', 'private_dir', 'private'))
-            . '/rss.xml';
+        $featuresXmlFilepath = $this->paths->path($this->config->getValue("info", "xml_file"));
+        $rssFilepath = $this->paths->private('rss.xml');
 
         $mustGenerateRss = $this->rssGenerationNeeded($featuresXmlFilepath, $rssFilepath);
 
@@ -59,7 +63,7 @@ class RssController
                 fclose($h);
             }
 
-            Mesamatrix::$logger->info('RSS file generated.');
+            $this->logger->info('RSS file generated.');
         } else {
             // Read from file.
             $rssContents = file_get_contents($rssFilepath);
@@ -79,8 +83,7 @@ class RssController
     private function rssGenerationNeeded(string $featuresXmlFilepath, string $rssFilepath): bool
     {
         if (file_exists($featuresXmlFilepath) && file_exists($rssFilepath)) {
-            $lastCommitFilepath = Mesamatrix::path(Mesamatrix::$config->getValue('info', 'private_dir', 'private'))
-                . '/last_commit_parsed';
+            $lastCommitFilepath = $this->paths->private('last_commit_parsed');
             if (file_exists($lastCommitFilepath)) {
                 // Generate RSS if file is older than last_commit_parsed modification time.
                 return filemtime($rssFilepath) < filemtime($lastCommitFilepath);
@@ -94,7 +97,7 @@ class RssController
     {
         $xml = simplexml_load_file($featuresXmlFilepath);
         if (!$xml) {
-            Mesamatrix::$logger->critical("Can't read " . $featuresXmlFilepath);
+            $this->logger->critical("Can't read " . $featuresXmlFilepath);
             return null;
         }
 
@@ -113,8 +116,8 @@ class RssController
 
         $channel = new RSSChannel();
         $channel
-            ->title(Mesamatrix::$config->getValue("info", "title"))
-            ->description(Mesamatrix::$config->getValue("info", "description"))
+            ->title($this->config->getValue("info", "title"))
+            ->description($this->config->getValue("info", "description"))
             ->url($baseUrl)
             ->appendTo($rss);
 

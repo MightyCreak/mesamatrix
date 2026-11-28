@@ -23,10 +23,15 @@ declare(strict_types=1);
 
 namespace Mesamatrix\Parser;
 
-use Mesamatrix\Mesamatrix;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 class Parser
 {
+    public function __construct(private readonly LoggerInterface $logger = new NullLogger())
+    {
+    }
+
     public function parseFile(string $filename): ?Matrix
     {
         $handle = fopen($filename, "r");
@@ -424,7 +429,7 @@ class Parser
                         // @phpstan-ignore if.alwaysTrue (could be false one day)
                         if ($setHint) {
                             if ($useHint !== null) {
-                                Mesamatrix::$logger->warning('Unhandled situation: more than one extension dependency');
+                                $this->logger->warning('Unhandled situation: more than one extension dependency');
                             }
 
                             $useHint = $hintItem;

@@ -23,8 +23,8 @@ declare(strict_types=1);
 
 namespace Mesamatrix\Console;
 
-use Mesamatrix\Mesamatrix;
-use Symfony\Component\Console\Command\Command as SymfonyCommand;
+use Monolog\Logger;
+use Symfony\Bridge\Monolog\Handler\ConsoleHandler;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\ConsoleEvents;
@@ -33,24 +33,17 @@ use Symfony\Component\Console\Event\ConsoleCommandEvent;
 
 class Application extends \Symfony\Component\Console\Application
 {
-    public function __construct()
+    public function __construct(string $version, Logger $logger)
     {
-        parent::__construct('Mesamatrix CLI', Mesamatrix::$config->getValue('info', 'version'));
+        parent::__construct('Mesamatrix CLI', $version);
 
         $dispatcher = new EventDispatcher();
 
-        // Install CLI logger
+        // Also send the logs to the console output.
         $dispatcher->addListener(
             ConsoleEvents::COMMAND,
-            function (ConsoleCommandEvent $e) {
-                $logger = new \Monolog\Logger(
-                    'cli.' . $e->getCommand()->getName(),
-                    Mesamatrix::$logger->getHandlers()
-                );
-                $logger->pushHandler(
-                    new \Symfony\Bridge\Monolog\Handler\ConsoleHandler($e->getOutput())
-                );
-                Mesamatrix::$logger = $logger;
+            function (ConsoleCommandEvent $e) use ($logger) {
+                $logger->pushHandler(new ConsoleHandler($e->getOutput()));
             }
         );
 
@@ -63,19 +56,5 @@ class Application extends \Symfony\Component\Console\Application
         $output->setVerbosity(OutputInterface::VERBOSITY_VERY_VERBOSE);
 
         parent::configureIO($input, $output);
-    }
-
-    /**
-     * Gets the default commands.
-     *
-     * @return SymfonyCommand[] All the commands.
-     */
-    protected function getDefaultCommands(): array
-    {
-        return array_merge(parent::getDefaultCommands(), array(
-            new Command\Parse(),
-            new Command\Setup(),
-            new Command\Fetch()
-        ));
     }
 }
