@@ -1,6 +1,10 @@
 # Mesamatrix documentation
 
 * [How to contribute](#how-to-contribute)
+* [How to use `mesamatrixctl`](#how-to-use-mesamatrixctl)
+  * [`setup` command](#setup-command)
+  * [`fetch` command](#fetch-command)
+  * [`parse` command](#parse-command)
 * [Deploy using Docker Compose](#deploy-using-docker-compose)
   * [Run the image](#run-the-image)
   * [Initialize Mesamatrix](#initialize-mesamatrix)
@@ -9,6 +13,39 @@
 ## How to contribute
 
 If you want to contribute to the project, please check [CONTRIBUTING.md](/CONTRIBUTING.md).
+
+## How to use `mesamatrixctl`
+
+`mesamatrixctl` is a CLI tool to administer your Mesamatrix installation. By
+default, it only outputs warnings and errors, but it can become more verbose
+when passed `-v`, `-vv` or `-vvv` (notices, info and debug messages
+respectively, `-vv` also shows the `git` commands being run). Use `-q` to
+silence it completely.
+
+The console verbosity is independent of the `log_level` setting in
+`config/config.php`, which only controls what is written to
+`private/mesamatrix.log`.
+
+Run `./mesamatrixctl list` to see the available commands, or
+`./mesamatrixctl help <command_name>` for more detailed help.
+
+### `setup` command
+
+Initializes Mesamatrix: clones the Mesa repository. Must be called once.
+
+### `fetch` command
+
+Pulls the latest commits from the Mesa git repository. Call it regularly to
+always be up to date.
+
+### `parse` command
+
+Parses the latest commits and generates the XML used by the website.
+
+Options:
+
+* `-f`/`--force`: Force to parse all the commits again
+* `-r`/`--regenerate-xml`: Regenerate the XML based on the already parsed commits
 
 ## Deploy using Docker Compose
 
@@ -37,7 +74,7 @@ Now that Mesamatrix is running in the background, run this command line to
 initialize the application:
 
 ```sh
-docker compose exec webapp sh -c "./mesamatrixctl setup && ./mesamatrixctl parse"
+docker compose exec webapp sh -c "./mesamatrixctl setup -vv && ./mesamatrixctl parse -vv"
 ```
 
 ### Setup cron

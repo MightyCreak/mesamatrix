@@ -25,8 +25,6 @@ namespace Mesamatrix\Console;
 
 use Monolog\Logger;
 use Symfony\Bridge\Monolog\Handler\ConsoleHandler;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
@@ -39,7 +37,10 @@ class Application extends \Symfony\Component\Console\Application
 
         $dispatcher = new EventDispatcher();
 
-        // Also send the logs to the console output.
+        // Also send the logs to the console output. The console level only
+        // depends on the verbosity flags (default: warnings and errors; -v:
+        // notices; -vv: info; -vvv: debug), while `info.log_level` in the
+        // config only applies to the log file.
         $dispatcher->addListener(
             ConsoleEvents::COMMAND,
             function (ConsoleCommandEvent $e) use ($logger) {
@@ -48,13 +49,5 @@ class Application extends \Symfony\Component\Console\Application
         );
 
         $this->setDispatcher($dispatcher);
-    }
-
-    protected function configureIO(InputInterface $input, OutputInterface $output): void
-    {
-        // Set default output verbosity
-        $output->setVerbosity(OutputInterface::VERBOSITY_VERY_VERBOSE);
-
-        parent::configureIO($input, $output);
     }
 }
