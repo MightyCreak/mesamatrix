@@ -15,10 +15,6 @@ at [#mesamatrix:matrix.org](https://matrix.to/#/%23mesamatrix:matrix.org).
   * [Initial setup](#initial-setup)
   * [Update Mesa data](#update-mesa-data)
   * [Run the PHP server](#run-the-php-server)
-* [How to use the CLI tool](#how-to-use-the-cli-tool)
-  * [`setup` command](#setup-command)
-  * [`fetch` command](#fetch-command)
-  * [`parse` command](#parse-command)
 * [Coding style](#coding-style)
   * [PHP](#php)
   * [Javascript](#javascript)
@@ -81,8 +77,12 @@ For the initial setup, run the `mesamatrixctl` tool to clone the Mesa Git
 repository and generate the XML file:
 
 ```sh
-./mesamatrixctl setup
+./mesamatrixctl setup -vv
+./mesamatrixctl parse -vv
 ```
+
+See [How to use `mesamatrixctl`](docs/README.md#how-to-use-mesamatrixctl) for the
+available commands and verbosity options.
 
 ### Update Mesa data
 
@@ -90,12 +90,9 @@ Once setup is done, you can run the two commands that are needed to get the
 latest information from Mesa:
 
 ```sh
-./mesamatrixctl fetch
-./mesamatrixctl parse
+./mesamatrixctl fetch -vv
+./mesamatrixctl parse -vv
 ```
-
-These commands can be put into a crontab or similar scheduling facility, for
-automated operation of your Mesamatrix installation.
 
 ### Run the PHP server
 
@@ -105,34 +102,6 @@ command:
 ```sh
 php -S 0.0.0.0:8080 -t public
 ```
-
-## How to use the CLI tool
-
-The `mesamatrixctl` tool can be used to administer your Mesamatrix
-installation. It outputs very little by default, but can become more verbose
-when passed `-v`, `-vv` or `-vvv` for normal output, verbose output or debug
-output respectively.
-
-Run `./mesamatrixctl list` to see the available commands, or
-`./mesamatrixctl help <command_name>` for more detailed help.
-
-### `setup` command
-
-Initializes Mesamatrix: clones the mesa repository. Must be called once.
-
-### `fetch` command
-
-Pulls the latest commits from the Mesa git repository. Call it regularly to
-always be up to date.
-
-### `parse` command
-
-Parses the latest commits and generates the XML used by the website.
-
-Options:
-
-* `-f`/`--force`: Force to parse all the commits again
-* `-r`/`--regenerate-xml`: Regenerate the XML based on the already parsed commits
 
 ## Coding style
 
