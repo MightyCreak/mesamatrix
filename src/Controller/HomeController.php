@@ -27,6 +27,7 @@ use Mesamatrix\Config;
 use Mesamatrix\Paths;
 use Psr\Log\LoggerInterface;
 use Mesamatrix\Parser\Constants;
+use Mesamatrix\Xml\FeaturesXmlLoader;
 use SimpleXMLElement;
 
 class HomeController extends BaseController
@@ -37,16 +38,20 @@ class HomeController extends BaseController
     /** @var ApiSubController[] */
     private $apiControllers = array();
 
-    public function __construct(Config $config, LoggerInterface $logger, Paths $paths)
-    {
+    public function __construct(
+        Config $config,
+        LoggerInterface $logger,
+        Paths $paths,
+        private readonly FeaturesXmlLoader $featuresXml,
+    ) {
         parent::__construct($config, $logger, $paths);
 
         $this->setPage('Home');
-        $this->apiControllers[] = new ApiSubController($config, $logger, $paths, Constants::VK_NAME, true);
-        $this->apiControllers[] = new ApiSubController($config, $logger, $paths, Constants::GL_NAME, true);
-        $this->apiControllers[] = new ApiSubController($config, $logger, $paths, Constants::GLES_NAME, true);
-        $this->apiControllers[] = new ApiSubController($config, $logger, $paths, Constants::GL_OR_ES_EXTRA_NAME, false);
-        $this->apiControllers[] = new ApiSubController($config, $logger, $paths, Constants::RUSTICL_OPENCL_NAME, true);
+        $this->apiControllers[] = new ApiSubController(Constants::VK_NAME, true);
+        $this->apiControllers[] = new ApiSubController(Constants::GL_NAME, true);
+        $this->apiControllers[] = new ApiSubController(Constants::GLES_NAME, true);
+        $this->apiControllers[] = new ApiSubController(Constants::GL_OR_ES_EXTRA_NAME, false);
+        $this->apiControllers[] = new ApiSubController(Constants::RUSTICL_OPENCL_NAME, true);
 
         $this->addCssScript('css/jquery.tipsy.css');
 
@@ -55,33 +60,19 @@ class HomeController extends BaseController
 
     protected function computeRendering(): void
     {
-        $xml = $this->loadMesamatrixXml();
-        if ($xml == null) {
+        if (!$this->featuresXml->exists()) {
+            // Not generated yet (e.g. `parse` never ran): render the page without data.
+            $this->logger->critical("The file doesn't exist: \"{$this->featuresXml->getFilepath()}\"");
             return;
         }
+
+        $xml = $this->featuresXml->load();
 
         $this->createCommitsModel($xml);
 
         foreach ($this->apiControllers as $apiController) {
-            $apiController->prepare();
+            $apiController->prepare($xml);
         }
-    }
-
-    private function loadMesamatrixXml(): ?SimpleXMLElement
-    {
-        $featuresXmlFilepath = $this->paths->path($this->config->getValue('info', 'xml_file'));
-        if (!file_exists($featuresXmlFilepath)) {
-            $this->logger->critical("The file doesn't exist: \"$featuresXmlFilepath\"");
-            return null;
-        }
-
-        $xml = simplexml_load_file($featuresXmlFilepath);
-        if (!$xml) {
-            $this->logger->critical('Can\'t read ' . $featuresXmlFilepath);
-            exit(1);
-        }
-
-        return $xml;
     }
 
     private function createCommitsModel(SimpleXMLElement $xml): void

@@ -23,9 +23,6 @@
 
 namespace Mesamatrix\Controller;
 
-use Mesamatrix\Config;
-use Mesamatrix\Paths;
-use Psr\Log\LoggerInterface;
 use Mesamatrix\Leaderboard\Leaderboard;
 use Mesamatrix\Parser\Constants;
 use SimpleXMLElement;
@@ -40,20 +37,18 @@ class ApiSubController
     /** @var array<string, mixed> */
     private array $matrix = array();
 
-    public function __construct(
-        private readonly Config $config,
-        private readonly LoggerInterface $logger,
-        private readonly Paths $paths,
-        string $api,
-        bool $showLbVersion,
-    ) {
+    public function __construct(string $api, bool $showLbVersion)
+    {
         $this->api = $api;
         $this->showLbVersion = $showLbVersion;
     }
 
-    public function prepare(): void
+    /**
+     * @param SimpleXMLElement $xml The features XML (see FeaturesXmlLoader).
+     */
+    public function prepare(SimpleXMLElement $xml): void
     {
-        $this->xml = $this->loadMesamatrixXml();
+        $this->xml = $xml;
 
         $xmlApi = null;
         foreach ($this->xml->apis->api as $it) {
@@ -65,18 +60,6 @@ class ApiSubController
 
         $this->createLeaderboard($xmlApi);
         $this->createMatrixModel($xmlApi);
-    }
-
-    private function loadMesamatrixXml(): SimpleXMLElement
-    {
-        $featuresXmlFilepath = $this->paths->path($this->config->getValue('info', 'xml_file'));
-        $xml = simplexml_load_file($featuresXmlFilepath);
-        if ($xml === false) {
-            $this->logger->critical('Can\'t read ' . $featuresXmlFilepath);
-            exit();
-        }
-
-        return $xml;
     }
 
     private function createLeaderboard(SimpleXMLElement $xmlApi): void
