@@ -25,7 +25,9 @@ namespace Mesamatrix\Controller;
 
 use Mesamatrix\Config;
 use Mesamatrix\Paths;
+use Mesamatrix\Xml\FeaturesXmlLoader;
 use Psr\Log\LoggerInterface;
+use SimpleXMLElement;
 use Suin\RSSWriter\Feed as RSSFeed;
 use Suin\RSSWriter\Channel as RSSChannel;
 use Suin\RSSWriter\Item as RSSItem;
@@ -40,21 +42,23 @@ class RssController
         private readonly Config $config,
         private readonly LoggerInterface $logger,
         private readonly Paths $paths,
+        private readonly FeaturesXmlLoader $featuresXml,
     ) {
         $this->request = HttpRequest::createFromGlobals();
     }
 
     public function run(): void
     {
-        $featuresXmlFilepath = $this->paths->path($this->config->getValue("info", "xml_file"));
+        $featuresXmlFilepath = $this->featuresXml->getFilepath();
         $rssFilepath = $this->paths->private('rss.xml');
 
         $mustGenerateRss = $this->rssGenerationNeeded($featuresXmlFilepath, $rssFilepath);
 
         $rssContents = null;
         if ($mustGenerateRss) {
-            // Generate RSS.
-            $rssContents = $this->generateRss($featuresXmlFilepath);
+            // Generate RSS (throws if the features XML can't be loaded, so
+            // that an empty feed never gets cached).
+            $rssContents = $this->generateRss($this->featuresXml->load());
 
             // Write to file.
             $h = fopen($rssFilepath, "w");
@@ -93,14 +97,8 @@ class RssController
         return true;
     }
 
-    private function generateRss(string $featuresXmlFilepath): ?string
+    private function generateRss(SimpleXMLElement $xml): string
     {
-        $xml = simplexml_load_file($featuresXmlFilepath);
-        if (!$xml) {
-            $this->logger->critical("Can't read " . $featuresXmlFilepath);
-            return null;
-        }
-
         // Get the time of the last commit and subtract 90 days.
         $minTime = 0;
         foreach ($xml->commits->commit as $commit) {

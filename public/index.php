@@ -23,9 +23,12 @@ declare(strict_types=1);
 
 use Mesamatrix\Controller\HomeController;
 use Mesamatrix\Kernel;
+use Mesamatrix\Xml\FeaturesXmlLoader;
 
 /** @var Kernel $kernel */
 $kernel = require __DIR__ . '/../src/bootstrap.php';
 
-$controller = new HomeController($kernel->config, $kernel->logger, $kernel->paths);
+$featuresXml = new FeaturesXmlLoader($kernel->paths->path($kernel->config->getValue('info', 'xml_file')));
+
+$controller = new HomeController($kernel->config, $kernel->logger, $kernel->paths, $featuresXml);
 $controller->writeHtml();
