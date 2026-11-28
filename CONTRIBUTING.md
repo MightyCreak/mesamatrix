@@ -56,19 +56,23 @@ There is a default config file in [`config/config.default.php`](./config/config.
 It provides default values for the application, but is overridden by the
 optional `config/config.php`.
 
-For instance, to change the log level: create a `config/config.php` file and
-copy this contents:
+The config file must `return` an array of sections. Its values are merged into
+the default ones, so it only needs the values you want to change. For
+instance, to change the log level of `private/mesamatrix.log`, create a
+`config/config.php` file with this content:
 
 ```php
 <?php
 
+declare(strict_types=1);
+
 use Monolog\Level;
 
-$CONFIG = array(
-  "info" => array(
-    "log_level" => Level::Debug,
-  ),
-);
+return [
+    "info" => [
+        "log_level" => Level::Debug,
+    ],
+];
 ```
 
 ### Initial setup
