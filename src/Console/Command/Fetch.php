@@ -24,8 +24,8 @@ declare(strict_types=1);
 
 namespace Mesamatrix\Console\Command;
 
-use Mesamatrix\Git\Process;
-use Mesamatrix\Mesamatrix;
+use Mesamatrix\Config;
+use Mesamatrix\Git\ProcessFactory;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProcessHelper;
 use Symfony\Component\Console\Input\InputInterface;
@@ -33,6 +33,13 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class Fetch extends Command
 {
+    public function __construct(
+        private readonly Config $config,
+        private readonly ProcessFactory $git,
+    ) {
+        parent::__construct();
+    }
+
     protected function configure(): void
     {
         $this->setName('fetch')
@@ -42,8 +49,8 @@ class Fetch extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $branch = Mesamatrix::$config->getValue("git", "branch");
-        $fetch = new Process(array('fetch', '-f', 'origin', "$branch:$branch"));
+        $branch = $this->config->getValue("git", "branch");
+        $fetch = $this->git->create(array('fetch', '-f', 'origin', "$branch:$branch"));
         $processHelper = $this->getHelper('process');
         if ($processHelper instanceof ProcessHelper) {
             $processHelper->mustRun($output, $fetch);

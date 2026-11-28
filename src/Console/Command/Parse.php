@@ -24,9 +24,10 @@ declare(strict_types=1);
 
 namespace Mesamatrix\Console\Command;
 
-use Mesamatrix\Mesamatrix;
+use Mesamatrix\Config;
 use Mesamatrix\Git\Commit;
-use Mesamatrix\Git\Process;
+use Mesamatrix\Git\ProcessFactory;
+use Mesamatrix\Paths;
 use Mesamatrix\Parser\Constants;
 use Mesamatrix\Parser\Parser;
 use Mesamatrix\Parser\Matrix;
@@ -34,6 +35,7 @@ use Mesamatrix\Parser\ApiVersion;
 use Mesamatrix\Parser\Extension;
 use Mesamatrix\Parser\UrlCache;
 use Mesamatrix\Parser\Hints;
+use Psr\Log\LoggerInterface;
 use SimpleXMLElement;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProcessHelper;
@@ -75,6 +77,15 @@ class Parse extends Command
 
     protected OutputInterface $output;
 
+    public function __construct(
+        private readonly Config $config,
+        private readonly LoggerInterface $logger,
+        private readonly Paths $paths,
+        private readonly ProcessFactory $git,
+    ) {
+        parent::__construct();
+    }
+
     /** @var array{complete: string, incomplete: string, started: string} */
     protected array $statuses;
     protected ?UrlCache $urlCache;
@@ -110,7 +121,7 @@ class Parse extends Command
 
         // Get commits for each files in filepaths.
         $commits = array();
-        $filepaths = Mesamatrix::$config->getValue('git', 'filepaths', array());
+        $filepaths = $this->config->getValue('git', 'filepaths', array());
         foreach ($filepaths as $filepath) {
             $fileCommits = $this->fetchCommits($filepath['name'], $filepath['excluded_commits']);
             if ($fileCommits !== null) {
@@ -128,8 +139,7 @@ class Parse extends Command
 
         $numCommits = count($commits);
 
-        $lastCommitFilename = Mesamatrix::path(Mesamatrix::$config->getValue('info', 'private_dir', 'private'))
-                            . '/last_commit_parsed';
+        $lastCommitFilename = $this->paths->private('last_commit_parsed');
 
         // Get last commit parsed.
         $lastCommitParsed = "";
@@ -142,28 +152,27 @@ class Parse extends Command
                 }
             }
         } else {
-            Mesamatrix::$logger->info('Commits parsing forced.');
+            $this->logger->info('Commits parsing forced.');
         }
 
         // Get last commit fetched.
         $lastCommitFetched = $commits[$numCommits - 1]->getHash();
 
         // Compare last parsed and fetched commits.
-        Mesamatrix::$logger->debug("Last commit fetched: {$lastCommitFetched}");
-        Mesamatrix::$logger->debug("Last commit parsed:  {$lastCommitParsed}");
+        $this->logger->debug("Last commit fetched: {$lastCommitFetched}");
+        $this->logger->debug("Last commit parsed:  {$lastCommitParsed}");
         if ($lastCommitFetched === $lastCommitParsed) {
-            Mesamatrix::$logger->info("No new commit, no need to parse.");
+            $this->logger->info("No new commit, no need to parse.");
             if (!$regenXml) {
                 return Command::SUCCESS;
             }
         }
 
         // Ensure existence of the commits directory.
-        $commitsDir = Mesamatrix::path(Mesamatrix::$config->getValue('info', 'private_dir'))
-                   . '/commits';
+        $commitsDir = $this->paths->private('commits');
         if (!is_dir($commitsDir)) {
             if (!mkdir($commitsDir)) {
-                Mesamatrix::$logger->critical('Couldn\'t create directory `' . $commitsDir . '`.');
+                $this->logger->critical('Couldn\'t create directory `' . $commitsDir . '`.');
                 return Command::FAILURE;
             }
         }
@@ -182,7 +191,7 @@ class Parse extends Command
         }
 
         $newCommits = array_slice($commits, $firstNewCommitIdx);
-        Mesamatrix::$logger->info("New commit(s) found: " . count($newCommits) . ".");
+        $this->logger->info("New commit(s) found: " . count($newCommits) . ".");
 
         $this->loadUrlCache();
 
@@ -215,23 +224,23 @@ class Parse extends Command
      */
     protected function fetchCommits(string $filepath, array $excludedCommits): ?array
     {
-        $branch = Mesamatrix::$config->getValue("git", "branch");
-        $gitCommitGet = new Process(array(
+        $branch = $this->config->getValue("git", "branch");
+        $gitCommitGet = $this->git->create(array(
             'rev-list', $branch, '--reverse', '--', $filepath
         ));
         $gitCommitGet->mustRun();
         $oldestCommit = strtok($gitCommitGet->getOutput(), "\n");
 
         if (empty($oldestCommit)) {
-            Mesamatrix::$logger->info('No oldest commit found for ' . $filepath);
+            $this->logger->info('No oldest commit found for ' . $filepath);
             return null;
         }
 
-        Mesamatrix::$logger->info('Oldest commit for ' . $filepath . ': ' . $oldestCommit);
+        $this->logger->info('Oldest commit for ' . $filepath . ': ' . $oldestCommit);
 
         $logSeparator = uniqid('mesamatrix_separator_');
         $logFormat = implode(PHP_EOL, [$logSeparator, '%H', '%at', '%aN', '%cN', '%ct', '%s']);
-        $gitProcess = new Process(array(
+        $gitProcess = $this->git->create(array(
             'log', '--pretty=format:' . $logFormat, '--reverse', '-p',
             $oldestCommit . '..', '--', $filepath
         ));
@@ -243,7 +252,7 @@ class Parse extends Command
         $gitLog = $gitProcess->getOutput();
         if (empty($gitLog)) {
             // No commit? There must be a problem.
-            Mesamatrix::$logger->error("No commit found.");
+            $this->logger->error("No commit found.");
             return null;
         }
 
@@ -291,15 +300,15 @@ class Parse extends Command
         // Show content for this commit.
         $filepath = $commit->getFilepath();
         $hash = $commit->getHash();
-        $cat = new Process(array('show', $hash . ':' . $filepath));
+        $cat = $this->git->create(array('show', $hash . ':' . $filepath));
         $processHelper = $this->getHelper('process');
         if ($processHelper instanceof ProcessHelper) {
             $processHelper->mustRun($this->output, $cat);
         }
 
         // Parse the content.
-        Mesamatrix::$logger->info('Parsing ' . (basename($filepath)) . ' for commit ' . $hash);
-        $parser = new Parser();
+        $this->logger->info('Parsing ' . (basename($filepath)) . ' for commit ' . $hash);
+        $parser = new Parser($this->logger);
         $matrix = $parser->parseContent($cat->getOutput());
 
         // Create the XML.
@@ -322,13 +331,12 @@ class Parse extends Command
         }
 
         // Write file.
-        $xmlPath = Mesamatrix::path(Mesamatrix::$config->getValue('info', 'private_dir'))
-                   . '/commits/commit_' . $hash . '.xml';
+        $xmlPath = $this->paths->private('commits/commit_' . $hash . '.xml');
         $dom = dom_import_simplexml($xml)->ownerDocument;
         $dom->formatOutput = true;
 
         file_put_contents($xmlPath, $dom->saveXML());
-        Mesamatrix::$logger->info('XML saved to ' . $xmlPath);
+        $this->logger->info('XML saved to ' . $xmlPath);
     }
 
     /**
@@ -339,18 +347,17 @@ class Parse extends Command
     protected function generateMergedXml(array $commits): void
     {
         if (count($commits) == 0) {
-            Mesamatrix::$logger->error('No commits to merge.');
+            $this->logger->error('No commits to merge.');
             return;
         }
 
-        Mesamatrix::$logger->info('Merge all the commits.');
+        $this->logger->info('Merge all the commits.');
 
         // Get latest commit, this will be our base.
         $latestCommit = $commits[count($commits) - 1];
 
         $hash = $latestCommit->getHash();
-        $xmlPath = Mesamatrix::path(Mesamatrix::$config->getValue('info', 'private_dir'))
-                 . '/commits/commit_' . $hash . '.xml';
+        $xmlPath = $this->paths->private('commits/commit_' . $hash . '.xml');
         $mesa = simplexml_load_file($xmlPath);
 
         $matrix = new Matrix();
@@ -361,8 +368,7 @@ class Parse extends Command
             $commit = $commits[$i];
 
             $hash = $commit->getHash();
-            $xmlPath = Mesamatrix::path(Mesamatrix::$config->getValue('info', 'private_dir'))
-                     . '/commits/commit_' . $hash . '.xml';
+            $xmlPath = $this->paths->private('commits/commit_' . $hash . '.xml');
             $mesa = simplexml_load_file($xmlPath);
 
             $prevMatrix = new Matrix();
@@ -373,12 +379,11 @@ class Parse extends Command
             $nextCommit = $commit;
         }
 
-        Mesamatrix::$logger->info('Generating XML file');
+        $this->logger->info('Generating XML file');
         $xml = new SimpleXMLElement("<mesa></mesa>");
 
         // Get time of last fetch.
-        $gitDir = Mesamatrix::path(Mesamatrix::$config->getValue('info', 'private_dir')) . '/';
-        $gitDir .= Mesamatrix::$config->getValue('git', 'mesa_dir', 'mesa.git');
+        $gitDir = $this->git->getGitDir();
         $fetchHeadPath = $gitDir . '/FETCH_HEAD';
         if (!file_exists($fetchHeadPath)) {
             // If FETCH_HEAD doesn't exists, fallback on HEAD.
@@ -401,13 +406,13 @@ class Parse extends Command
         $xmlCommits = $xml->addChild('commits');
         $this->generateCommitsLog($xmlCommits, $commits);
 
-        $xmlPath = Mesamatrix::path(Mesamatrix::$config->getValue("info", "xml_file"));
+        $xmlPath = $this->paths->path($this->config->getValue("info", "xml_file"));
 
         $dom = dom_import_simplexml($xml)->ownerDocument;
         $dom->formatOutput = true;
         file_put_contents($xmlPath, $dom->saveXML());
 
-        Mesamatrix::$logger->info('XML saved to ' . $xmlPath);
+        $this->logger->info('XML saved to ' . $xmlPath);
     }
 
     /**
@@ -639,7 +644,7 @@ class Parse extends Command
 
         if ($this->urlCache) {
             if (preg_match("/(GLX?)_([^_]+)_([a-zA-Z0-9_]+)/", $ext->getName(), $matches) === 1) {
-                $openglUrl = Mesamatrix::$config->getValue("extension_links", "opengl_base_url") .
+                $openglUrl = $this->config->getValue("extension_links", "opengl_base_url") .
                     urlencode($matches[2]) . "/";
                 if ($matches[1] === "GLX") {
                     // Found a GLX_TYPE_Extension.
@@ -653,7 +658,7 @@ class Parse extends Command
                     $linkNode->addAttribute("href", $openglUrl);
                 }
             } elseif (preg_match("/VK_[^_]+_[a-zA-Z0-9_]+/", $ext->getName(), $matches) === 1) {
-                $vulkanUrl = Mesamatrix::$config->getValue("extension_links", "vulkan_base_url") .
+                $vulkanUrl = $this->config->getValue("extension_links", "vulkan_base_url") .
                     urlencode($matches[0]) . ".html";
 
                 if ($this->urlCache->testUrl($vulkanUrl)) {
@@ -705,9 +710,10 @@ class Parse extends Command
     protected function loadUrlCache(): void
     {
         $this->urlCache = null;
-        if (Mesamatrix::$config->getValue("extension_links", "enabled", false)) {
+        if ($this->config->getValue("extension_links", "enabled", false)) {
             // Load URL cache.
-            $this->urlCache = new UrlCache();
+            $cacheFileName = $this->config->getValue("extension_links", "cache_file", "urlcache.json");
+            $this->urlCache = new UrlCache($this->paths->private($cacheFileName), $this->logger);
             $this->urlCache->load();
         }
     }

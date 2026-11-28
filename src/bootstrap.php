@@ -21,8 +21,8 @@ declare(strict_types=1);
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-use Mesamatrix\Mesamatrix;
+use Mesamatrix\Kernel;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
-Mesamatrix::init();
+return Kernel::boot(dirname(__DIR__), PHP_SAPI === 'cli' ? 'cli' : 'web');

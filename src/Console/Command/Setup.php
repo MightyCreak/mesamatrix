@@ -24,8 +24,8 @@ declare(strict_types=1);
 
 namespace Mesamatrix\Console\Command;
 
-use Mesamatrix\Mesamatrix;
-use Mesamatrix\Git\Process;
+use Mesamatrix\Config;
+use Mesamatrix\Git\ProcessFactory;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\ProcessHelper;
 use Symfony\Component\Console\Input\InputInterface;
@@ -33,20 +33,30 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class Setup extends Command
 {
+    public function __construct(
+        private readonly Config $config,
+        private readonly ProcessFactory $git,
+    ) {
+        parent::__construct();
+    }
+
     protected function configure(): void
     {
         $this->setName('setup')
-             ->setDescription('Initialize Mesamatrix')
-        ;
+             ->setDescription('Initialize Mesamatrix');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $dateLastYear = date("Y-m-d", time() - 31536000);
-        $branch = Mesamatrix::$config->getValue("git", "branch");
-        $git = new Process(array(
-            'clone', '--bare', "--shallow-since=$dateLastYear", "--branch=$branch",
-            Mesamatrix::$config->getValue('git', 'mesa_url'), '@gitDir@'
+        $branch = $this->config->getValue("git", "branch");
+        $git = $this->git->create(array(
+            'clone',
+            '--bare',
+            "--shallow-since={$dateLastYear}",
+            "--branch={$branch}",
+            $this->config->getValue('git', 'mesa_url'),
+            $this->git->getGitDir(),
         ));
         $git->setTimeout(null);
         $processHelper = $this->getHelper('process');

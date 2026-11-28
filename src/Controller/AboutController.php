@@ -23,13 +23,15 @@ declare(strict_types=1);
 
 namespace Mesamatrix\Controller;
 
-use Mesamatrix\Mesamatrix;
+use Mesamatrix\Config;
+use Mesamatrix\Paths;
+use Psr\Log\LoggerInterface;
 
 class AboutController extends BaseController
 {
-    public function __construct()
+    public function __construct(Config $config, LoggerInterface $logger, Paths $paths)
     {
-        parent::__construct();
+        parent::__construct($config, $logger, $paths);
 
         $this->setPage('About');
     }
@@ -40,9 +42,9 @@ class AboutController extends BaseController
 
     protected function writeHtmlPage(): void
     {
-        $mesaWeb = Mesamatrix::$config->getValue('git', 'mesa_web');
-        $mesaBranch = Mesamatrix::$config->getValue('git', 'branch');
-        $projectUrl = Mesamatrix::$config->getValue('info', 'project_url');
+        $mesaWeb = $this->config->getValue('git', 'mesa_web');
+        $mesaBranch = $this->config->getValue('git', 'branch');
+        $projectUrl = $this->config->getValue('info', 'project_url');
 
         echo <<<HTML
 <h1>About Mesamatrix</h1>
@@ -72,7 +74,7 @@ class AboutController extends BaseController
 <ul>
 HTML;
 
-        foreach (Mesamatrix::$config->getValue("info", "authors") as $k => $v) :
+        foreach ($this->config->getValue("info", "authors") as $k => $v) :
             if (is_string($k)) :
                 echo <<<HTML
     <li><a href="{$v}">{$k}</a></li>

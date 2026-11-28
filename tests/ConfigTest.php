@@ -24,7 +24,6 @@ declare(strict_types=1);
 namespace Mesamatrix\Tests;
 
 use Mesamatrix\Config;
-use Mesamatrix\Mesamatrix;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\TestCase;
 
@@ -32,9 +31,7 @@ final class ConfigTest extends TestCase
 {
     public function testCanInstantiate(): Config
     {
-        Mesamatrix::init();
-
-        $configDir = Mesamatrix::path(join(DIRECTORY_SEPARATOR, [ "tests", "resources", "config" ]));
+        $configDir = __DIR__ . DIRECTORY_SEPARATOR . 'resources' . DIRECTORY_SEPARATOR . 'config';
         $config = new Config($configDir);
 
         $this->assertInstanceOf('Mesamatrix\\Config', $config);
@@ -93,5 +90,12 @@ final class ConfigTest extends TestCase
         for ($i = 0; $i < count($expected); ++$i) {
             $this->assertEquals($expected[$i], $result[$i]);
         }
+    }
+
+    public function testThrowsWhenConfigDirIsMissing(): void
+    {
+        $this->expectException(\RuntimeException::class);
+
+        new Config(__DIR__ . DIRECTORY_SEPARATOR . 'does-not-exist');
     }
 }

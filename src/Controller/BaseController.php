@@ -23,7 +23,9 @@ declare(strict_types=1);
 
 namespace Mesamatrix\Controller;
 
-use Mesamatrix\Mesamatrix;
+use Mesamatrix\Config;
+use Mesamatrix\Paths;
+use Psr\Log\LoggerInterface;
 
 abstract class BaseController
 {
@@ -42,10 +44,13 @@ abstract class BaseController
     /** @var string[] */
     private array $jsScripts = [];
 
-    public function __construct()
-    {
+    public function __construct(
+        protected readonly Config $config,
+        protected readonly LoggerInterface $logger,
+        protected readonly Paths $paths,
+    ) {
         $this->addCssScript('css/gh-fork-ribbon.css');
-        $this->addCssScript('css/style.css?v=' . (Mesamatrix::$config->getValue("info", "version")));
+        $this->addCssScript('css/style.css?v=' . ($this->config->getValue("info", "version")));
 
         $this->addJsScript('js/jquery-3.7.0.min.js');
         $this->addJsScript('js/script.js');
@@ -112,8 +117,8 @@ abstract class BaseController
      */
     final protected function writeHtmlHeader(): void
     {
-        $projectTitle = Mesamatrix::$config->getValue("info", "title");
-        $projectDescription = Mesamatrix::$config->getValue("info", "description");
+        $projectTitle = $this->config->getValue("info", "title");
+        $projectDescription = $this->config->getValue("info", "description");
 
         echo <<<HTML
 <!DOCTYPE html>
@@ -204,7 +209,7 @@ HTML;
      */
     final protected function writeHtmlFooter(): void
     {
-        $projectUrl = Mesamatrix::$config->getValue("info", "project_url");
+        $projectUrl = $this->config->getValue("info", "project_url");
 
         echo <<<HTML
         </main>

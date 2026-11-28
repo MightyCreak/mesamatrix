@@ -23,7 +23,8 @@ declare(strict_types=1);
 
 namespace Mesamatrix\Parser;
 
-use Mesamatrix\Mesamatrix;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 class UrlCache
 {
@@ -40,10 +41,12 @@ class UrlCache
     private array $cachedUrls;
 
     /**
-     * Default constructor.
+     * @param string $filepath Path to the JSON cache file.
      */
-    public function __construct()
-    {
+    public function __construct(
+        private readonly string $filepath,
+        private readonly LoggerInterface $logger = new NullLogger(),
+    ) {
         $this->instanceTime = time();
         $this->cachedUrls = array();
 
@@ -65,13 +68,12 @@ class UrlCache
      */
     public function load(): void
     {
-        $privateDir = Mesamatrix::$config->getValue("info", "private_dir");
-        $filepath = $privateDir . '/' . Mesamatrix::$config->getValue("extension_links", "cache_file", "urlcache.json");
+        $filepath = $this->filepath;
         if (file_exists($filepath) !== false) {
             $urlCacheContents = file_get_contents($filepath);
             if ($urlCacheContents !== false) {
                 $this->cachedUrls = json_decode($urlCacheContents, true);
-                Mesamatrix::$logger->info("URL cache file loaded.");
+                $this->logger->info("URL cache file loaded.");
             }
         }
     }
@@ -83,16 +85,16 @@ class UrlCache
      */
     public function save(): void
     {
-        $privateDir = Mesamatrix::$config->getValue("info", "private_dir", "private");
-        if (file_exists($privateDir) === false) {
-            mkdir($privateDir, 0777, true);
+        $filepath = $this->filepath;
+        $dir = dirname($filepath);
+        if (file_exists($dir) === false) {
+            mkdir($dir, 0777, true);
         }
-        $filepath = $privateDir . '/' . Mesamatrix::$config->getValue("extension_links", "cache_file", "urlcache.json");
         $res = file_put_contents($filepath, json_encode($this->cachedUrls));
         if ($res !== false) {
-            Mesamatrix::$logger->info("URL cache file saved: " . $filepath . ".");
+            $this->logger->info("URL cache file saved: " . $filepath . ".");
         } else {
-            Mesamatrix::$logger->error("Can't save URL cache file in \"" . $filepath . "\".");
+            $this->logger->error("Can't save URL cache file in \"" . $filepath . "\".");
         }
     }
 
@@ -137,9 +139,9 @@ class UrlCache
             $response = $urlHeader[0];
             $valid = $this->isValidResponse($response);
             if ($valid) {
-                Mesamatrix::$logger->info("URL \"{$url}\" is valid");
+                $this->logger->info("URL \"{$url}\" is valid");
             } else {
-                Mesamatrix::$logger->warning("URL \"{$url}\" is invalid (reason: \"{$response}\")");
+                $this->logger->warning("URL \"{$url}\" is invalid (reason: \"{$response}\")");
             }
         }
 

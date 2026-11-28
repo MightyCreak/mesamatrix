@@ -24,7 +24,9 @@ declare(strict_types=1);
 namespace Mesamatrix\Controller;
 
 use DateTime;
-use Mesamatrix\Mesamatrix;
+use Mesamatrix\Config;
+use Mesamatrix\Paths;
+use Psr\Log\LoggerInterface;
 use Mesamatrix\Donation\Contributor;
 use Mesamatrix\Donation\YearContributors;
 
@@ -33,9 +35,9 @@ class DonateController extends BaseController
     /** @var array<string, YearContributors> */
     private $yearsContributors = array();
 
-    public function __construct()
+    public function __construct(Config $config, LoggerInterface $logger, Paths $paths)
     {
-        parent::__construct();
+        parent::__construct($config, $logger, $paths);
 
         $this->setPage('Donate?');
 
@@ -49,8 +51,7 @@ class DonateController extends BaseController
      */
     private function loadContributors(): void
     {
-        $contribsPath = Mesamatrix::path(Mesamatrix::$config->getValue('info', 'private_dir') .
-            "/contributors.json");
+        $contribsPath = $this->paths->private('contributors.json');
         if (!file_exists($contribsPath)) {
             return;
         }

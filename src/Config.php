@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of mesamatrix.
  *
@@ -21,23 +23,31 @@
 
 namespace Mesamatrix;
 
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
+use RuntimeException;
+
 class Config
 {
     /** @var array<string, mixed> */
     protected array $cache = array();
 
-    public function __construct(string $configDir)
-    {
+    /**
+     * @throws RuntimeException If the config directory doesn't exist.
+     */
+    public function __construct(
+        string $configDir,
+        private readonly LoggerInterface $logger = new NullLogger(),
+    ) {
         if (!file_exists($configDir)) {
-            Mesamatrix::$logger->error(
+            throw new RuntimeException(
                 "Could not load the config files: the config directory \"{$configDir}\" doesn't exist."
             );
-            return;
         }
 
         $defaultConfigFile = $configDir . '/config.default.php';
         if (!$this->readData($defaultConfigFile)) {
-            Mesamatrix::$logger->warning(
+            $this->logger->warning(
                 "Could not load the default config file: the file \"{$defaultConfigFile}\" doesn't exist."
             );
         }
@@ -55,7 +65,7 @@ class Config
         }
 
         if (is_null($default)) {
-            Mesamatrix::$logger->error("Unable to find config value for {$section}.{$key}");
+            $this->logger->error("Unable to find config value for {$section}.{$key}");
         }
 
         return $default;
@@ -64,7 +74,7 @@ class Config
     private function readData(string $configFile): bool
     {
         if (file_exists($configFile)) {
-            Mesamatrix::$logger->info('Loading configuration file ' . $configFile);
+            $this->logger->info('Loading configuration file ' . $configFile);
 
             $config = require($configFile);
 

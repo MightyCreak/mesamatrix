@@ -23,7 +23,6 @@ declare(strict_types=1);
 
 namespace Mesamatrix\Tests\Parser;
 
-use Mesamatrix\Mesamatrix;
 use Mesamatrix\Parser\UrlCache;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\TestCase;
@@ -32,7 +31,7 @@ final class UrlCacheTest extends TestCase
 {
     public function testCanInstantiate(): UrlCache
     {
-        $parser = new UrlCache();
+        $parser = new UrlCache(sys_get_temp_dir() . '/mesamatrix-urlcache-test.json');
 
         $this->assertInstanceOf('Mesamatrix\Parser\UrlCache', $parser);
 

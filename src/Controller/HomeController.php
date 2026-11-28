@@ -23,7 +23,9 @@ declare(strict_types=1);
 
 namespace Mesamatrix\Controller;
 
-use Mesamatrix\Mesamatrix;
+use Mesamatrix\Config;
+use Mesamatrix\Paths;
+use Psr\Log\LoggerInterface;
 use Mesamatrix\Parser\Constants;
 use SimpleXMLElement;
 
@@ -35,16 +37,16 @@ class HomeController extends BaseController
     /** @var ApiSubController[] */
     private $apiControllers = array();
 
-    public function __construct()
+    public function __construct(Config $config, LoggerInterface $logger, Paths $paths)
     {
-        parent::__construct();
+        parent::__construct($config, $logger, $paths);
 
         $this->setPage('Home');
-        $this->apiControllers[] = new ApiSubController(Constants::VK_NAME, true);
-        $this->apiControllers[] = new ApiSubController(Constants::GL_NAME, true);
-        $this->apiControllers[] = new ApiSubController(Constants::GLES_NAME, true);
-        $this->apiControllers[] = new ApiSubController(Constants::GL_OR_ES_EXTRA_NAME, false);
-        $this->apiControllers[] = new ApiSubController(Constants::RUSTICL_OPENCL_NAME, true);
+        $this->apiControllers[] = new ApiSubController($config, $logger, $paths, Constants::VK_NAME, true);
+        $this->apiControllers[] = new ApiSubController($config, $logger, $paths, Constants::GL_NAME, true);
+        $this->apiControllers[] = new ApiSubController($config, $logger, $paths, Constants::GLES_NAME, true);
+        $this->apiControllers[] = new ApiSubController($config, $logger, $paths, Constants::GL_OR_ES_EXTRA_NAME, false);
+        $this->apiControllers[] = new ApiSubController($config, $logger, $paths, Constants::RUSTICL_OPENCL_NAME, true);
 
         $this->addCssScript('css/jquery.tipsy.css');
 
@@ -67,15 +69,15 @@ class HomeController extends BaseController
 
     private function loadMesamatrixXml(): ?SimpleXMLElement
     {
-        $featuresXmlFilepath = Mesamatrix::path(Mesamatrix::$config->getValue('info', 'xml_file'));
+        $featuresXmlFilepath = $this->paths->path($this->config->getValue('info', 'xml_file'));
         if (!file_exists($featuresXmlFilepath)) {
-            Mesamatrix::$logger->critical("The file doesn't exist: \"$featuresXmlFilepath\"");
+            $this->logger->critical("The file doesn't exist: \"$featuresXmlFilepath\"");
             return null;
         }
 
         $xml = simplexml_load_file($featuresXmlFilepath);
         if (!$xml) {
-            Mesamatrix::$logger->critical('Can\'t read ' . $featuresXmlFilepath);
+            $this->logger->critical('Can\'t read ' . $featuresXmlFilepath);
             exit(1);
         }
 
@@ -86,12 +88,12 @@ class HomeController extends BaseController
     {
         $this->commits = array();
 
-        $numCommits = Mesamatrix::$config->getValue('info', 'commitlog_length', 10);
+        $numCommits = $this->config->getValue('info', 'commitlog_length', 10);
         $numCommits = min($numCommits, $xml->commits->commit->count());
         for ($i = 0; $i < $numCommits; ++$i) {
             $xmlCommit = $xml->commits->commit[$i];
             $this->commits[] = array(
-                'url' => Mesamatrix::$config->getValue('git', 'mesa_commit_url') . $xmlCommit['hash'],
+                'url' => $this->config->getValue('git', 'mesa_commit_url') . $xmlCommit['hash'],
                 'timestamp' => (int) $xmlCommit['timestamp'],
                 'subject' => (string) $xmlCommit['subject']
             );
@@ -100,9 +102,9 @@ class HomeController extends BaseController
 
     protected function writeHtmlPage(): void
     {
-        $mesaWeb = Mesamatrix::$config->getValue('git', 'mesa_web');
-        $mesaBranch = Mesamatrix::$config->getValue('git', 'branch');
-        $projectUrl = Mesamatrix::$config->getValue('info', 'project_url');
+        $mesaWeb = $this->config->getValue('git', 'mesa_web');
+        $mesaBranch = $this->config->getValue('git', 'branch');
+        $projectUrl = $this->config->getValue('info', 'project_url');
 
         echo <<<HTML
     <p>
