@@ -35,9 +35,10 @@ class Config
             return;
         }
 
-        if (!$this->readData($configDir . '/config.default.php')) {
+        $defaultConfigFile = $configDir . '/config.default.php';
+        if (!$this->readData($defaultConfigFile)) {
             Mesamatrix::$logger->warning(
-                "Could not load the default config file: the file \"{${$configDir . '/config.default.php'}}\" doesn't exist."
+                "Could not load the default config file: the file \"{$defaultConfigFile}\" doesn't exist."
             );
         }
 
