@@ -5,6 +5,7 @@
         <exclude name="Generic.Files.LineLength"/>
     </rule>
     <file>.</file>
+    <file>mesamatrixctl</file>
     <exclude-pattern>vendor/*</exclude-pattern>
     <exclude-pattern>*.css</exclude-pattern>
     <exclude-pattern>*.js</exclude-pattern>
