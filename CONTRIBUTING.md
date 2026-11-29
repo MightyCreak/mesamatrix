@@ -20,6 +20,7 @@ at [#mesamatrix:matrix.org](https://matrix.to/#/%23mesamatrix:matrix.org).
   * [Javascript](#javascript)
   * [HTML](#html)
   * [CSS](#css)
+* [Changelog](#changelog)
 * [IDE configuration](#ide-configuration)
   * [VSCode](#vscode)
 
@@ -31,7 +32,7 @@ Mesamatrix requires the following software:
 
 * [Composer](https://getcomposer.org/)
 * [Git](https://git-scm.com)
-* [PHP](https://www.php.net/) 8.3 or higher, with these packages:
+* [PHP](https://www.php.net/) 8.4 or higher, with these packages:
   * [php-json](https://www.php.net/manual/book.json.php)
   * [php-xml](https://www.php.net/manual/book.simplexml.php)
 
@@ -131,6 +132,27 @@ coding style (except for the line limit, which was too constraining).
 ### CSS
 
 * Don’t bind your CSS too much to your HTML structure and try to avoid IDs
+
+## Changelog
+
+Every pull request that changes something for the people visiting the website
+or deploying Mesamatrix must add an entry to [`CHANGELOG.md`](./CHANGELOG.md),
+under the `## [Unreleased]` section. The changelog follows the
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format:
+
+* Put the entry in the right sub-section: `Added`, `Changed`, `Deprecated`,
+  `Removed`, `Fixed` or `Security` (create it if it doesn't exist yet).
+* Write it for these people, not as a copy of the commit message: what changed
+  for them, and why it matters.
+* Start the entry with `**Breaking:**` if it requires an action from the people
+  deploying Mesamatrix (e.g. a new minimum PHP version, a moved directory, or a
+  configuration change).
+
+Changes that don't affect them (e.g. refactoring, tests or CI) don't need an
+entry: say so in the pull request description.
+
+When a new version is released, the `[Unreleased]` entries are moved under a
+new `## [x.y] - YYYY-MM-DD` section, and the version is tagged `vx.y`.
 
 ## IDE configuration
 
