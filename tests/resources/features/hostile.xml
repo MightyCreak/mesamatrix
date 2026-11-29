@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<!-- Features XML with markup in every user-controlled value, to test escaping. -->
+<mesa updated="1700000000">
+  <apis>
+    <api name="OpenGL">
+      <vendors>
+        <vendor name="AMD">
+          <drivers>
+            <driver name="radeonsi"/>
+          </drivers>
+        </vendor>
+      </vendors>
+      <versions>
+        <version name="OpenGL" version="4.6">
+          <shader-version name="GLSL" version="4.60"/>
+          <extensions>
+            <extension name="GL_ARB_foo &lt;b&gt;bold&lt;/b&gt; (GL_ARB_foo again)">
+              <link href="https://example.org/?a=1&amp;b=&quot;2&quot;">GL_ARB_foo</link>
+              <mesa status="complete" hint="mesa &quot;hint&quot; &lt;i&gt;"/>
+              <supported-drivers>
+                <driver name="radeonsi" hint="&quot; onmouseover=&quot;alert(1)">
+                  <modified>
+                    <commit>0123456789abcdef</commit>
+                    <date>1700000000</date>
+                    <author>Someone</author>
+                  </modified>
+                </driver>
+              </supported-drivers>
+            </extension>
+          </extensions>
+        </version>
+      </versions>
+    </api>
+    <api name="OpenGL ES"><vendors/><versions/></api>
+    <api name="Extensions that are not part of any OpenGL or OpenGL ES version"><vendors/><versions/></api>
+    <api name="Vulkan"><vendors/><versions/></api>
+    <api name="Rusticl OpenCL"><vendors/><versions/></api>
+  </apis>
+  <commits>
+    <commit hash="0123456789abcdef" timestamp="1700000000" subject="&lt;script&gt;alert(1)&lt;/script&gt; &amp; more">diff</commit>
+  </commits>
+</mesa>

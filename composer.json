@@ -25,7 +25,8 @@
         "symfony/error-handler": "^7",
         "symfony/http-kernel": "^7",
         "symfony/monolog-bridge": "^7",
-        "symfony/process": "^7"
+        "symfony/process": "^7",
+        "twig/twig": "^3"
     },
 
     "require-dev": {

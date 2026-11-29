@@ -1,0 +1,7 @@
+[
+ {"name": "Alice", "date": "2025-03-14T10:00:00+00:00", "donation": 20},
+ {"name": "Tom & Jerry", "date": "2025-12-31T23:30:00-05:00", "donation": 7.5},
+ {"name": "Bob", "date": "2024-06-01", "donation": 12.34},
+ {"name": "Dave", "date": "2023-01-02", "donation": 5},
+ {"name": "Frank", "date": "2021-09-09", "donation": 100}
+]

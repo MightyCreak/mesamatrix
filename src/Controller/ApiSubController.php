@@ -183,7 +183,7 @@ class ApiSubController
         });
 
         $api = array(
-            'name' => $xmlApi['name'],
+            'name' => (string) $xmlApi['name'],
             'target' => urlencode(str_replace(' ', '', (string) $xmlApi['name'])),
             'subsections' => array()
         );
@@ -264,7 +264,7 @@ class ApiSubController
         SimpleXMLElement $vendors
     ): void {
         $extension = array(
-            'name' => $xmlExt['name'],
+            'name_parts' => $this->getExtensionNameParts($xmlExt),
         );
 
         $extUrlId = str_replace(' ', '_', (string) $xmlExt['name']);
@@ -273,12 +273,7 @@ class ApiSubController
         $extension['target'] = $extUrlId;
         $extension['is_subext'] = $isSubExt;
 
-        if (isset($xmlExt->link)) {
-            $extension['url_href'] = (string) $xmlExt->link['href'];
-            $extension['url_text'] = (string) $xmlExt->link;
-        }
-
-        $extTask = array();
+        $extTask = array('timestamp' => null);
         if ($xmlExt->mesa['status'] == Constants::STATUS_DONE) {
             $extTask['class'] = 'isDone';
         } elseif ($xmlExt->mesa['status'] == Constants::STATUS_NOT_STARTED) {
@@ -289,14 +284,14 @@ class ApiSubController
         if (!empty($xmlExt->mesa->modified)) {
             $extTask['timestamp'] = (int) $xmlExt->mesa->modified->date;
         }
-        $extTask['hint'] = $xmlExt->mesa['hint'];
+        $extTask['hint'] = isset($xmlExt->mesa['hint']) ? (string) $xmlExt->mesa['hint'] : null;
         $extension['tasks']['mesa'] = $extTask;
 
         foreach ($vendors->vendor as $vendor) {
             foreach ($vendor->drivers->driver as $driver) {
                 $driverName = (string) $driver['name'];
 
-                $extTask = array();
+                $extTask = array('timestamp' => null, 'hint' => null);
                 $xmlSupportedDrivers = $xmlExt->xpath("./supported-drivers/driver[@name='{$driverName}']");
                 $xmlSupportedDriver = !empty($xmlSupportedDrivers) ? $xmlSupportedDrivers[0] : null;
                 if ($xmlSupportedDriver) {
@@ -304,7 +299,9 @@ class ApiSubController
                     if (!empty($xmlSupportedDriver->modified)) {
                         $extTask['timestamp'] = (int) $xmlSupportedDriver->modified->date;
                     }
-                    $extTask['hint'] = $xmlSupportedDriver['hint'];
+                    if (isset($xmlSupportedDriver['hint'])) {
+                        $extTask['hint'] = (string) $xmlSupportedDriver['hint'];
+                    }
                 } else {
                     $extTask['class'] = 'isNotStarted';
                 }
@@ -315,298 +312,99 @@ class ApiSubController
         $subsection['extensions'][] = $extension;
     }
 
-    public function writeMatrix(): void
+    /**
+     * Split the extension name into text and link parts, so that the link
+     * (if any) can be rendered around its text.
+     *
+     * @return list<array{text: string, href: string|null}>
+     */
+    private function getExtensionNameParts(SimpleXMLElement $xmlExt): array
     {
-        if (!array_key_exists('sections', $this->matrix)) {
-            return;
+        $name = (string) $xmlExt['name'];
+        $linkText = isset($xmlExt->link) ? (string) $xmlExt->link : '';
+        if ($linkText === '') {
+            return [['text' => $name, 'href' => null]];
         }
 
-        // Sections.
-        foreach ($this->matrix['sections'] as $section) :
-            $sectionName = (string)$section['name'];
-            $sectionId = (string)$section['target'];
+        // Every occurrence of the link text in the name becomes a link.
+        $linkHref = (string) $xmlExt->link['href'];
+        $parts = [];
+        foreach (explode($linkText, $name) as $i => $text) {
+            if ($i > 0) {
+                $parts[] = ['text' => $linkText, 'href' => $linkHref];
+            }
+            if ($text !== '') {
+                $parts[] = ['text' => $text, 'href' => null];
+            }
+        }
 
-            echo <<<HTML
-    <h1 id="{$sectionId}">{$sectionName}<a href="#{$sectionId}" class="permalink">&para;</a></h1>
-HTML;
-
-            $this->writeLeaderboard();
-
-            echo <<<'HTML'
-    <details>
-        <summary>Drivers details</summary>
-        <div class="matrix-container">
-            <table class="matrix">
-HTML;
-
-            // Colgroups.
-            foreach ($this->matrix['column_groups'] as $colgroup) :
-                foreach ($colgroup['columns'] as $colIdx) :
-                    $col = $this->matrix['columns'][$colIdx];
-                    if ($col['type'] === 'driver') :
-                        echo <<<'HTML'
-                <colgroup class="hl">
-HTML;
-                    else :
-                        echo <<<'HTML'
-                <colgroup>
-HTML;
-                    endif;
-                endforeach;
-            endforeach;
-
-            echo <<<'HTML'
-                <thead>
-                    <tr>
-HTML;
-
-            // Header (vendors).
-            foreach ($this->matrix['column_groups'] as $colgroup) :
-                if (empty($colgroup['name'])) :
-                    echo <<<'HTML'
-                        <th></th>
-HTML;
-                else :
-                    $colspan = count($colgroup['columns']);
-                    $colgroupName = $colgroup['name'];
-
-                    echo <<<HTML
-                        <th colspan="{$colspan}" class="hCellHeader">{$colgroupName}</th>
-HTML;
-                endif;
-            endforeach;
-
-            echo <<<'HTML'
-                    </tr>
-                    <tr>
-HTML;
-
-            // Header (drivers).
-            foreach ($this->matrix['columns'] as $col) :
-                $thClasses = '';
-                $thContent = $col['name'];
-                if ($col['type'] === 'extension' || $col['type'] === 'driver') :
-                    $thClasses = "hCellHeader hCellVendor-{$col['vendor_class']}";
-                elseif ($col['type'] === 'separator') :
-                    $thClasses = 'hCellSep';
-                endif;
-
-                echo <<<HTML
-                    <th class="{$thClasses}">{$thContent}</th>
-HTML;
-            endforeach;
-
-            echo <<<'HTML'
-                    </tr>
-                </thead>
-                <tbody>
-HTML;
-
-            // Sub-sections.
-            $numColumns = count($this->matrix['columns']);
-            foreach ($section['subsections'] as $subsection) :
-                $subsectionName = (string)$subsection['name'];
-                $subsectionId = (string)$subsection['target'];
-
-                if (!empty($subsectionName)) :
-                    echo <<<HTML
-                    <tr>
-                        <td colspan="{$numColumns}">
-                            <h2 id="{$subsectionId}">{$subsectionName}<a href="#{$subsectionId}" class="permalink">&para;</a></h2>
-                        </td>
-                    </tr>
-HTML;
-                endif;
-
-                echo <<<'HTML'
-                    <tr>
-HTML;
-
-                // Scores.
-                foreach ($this->matrix['columns'] as $col) :
-                    if ($col['type'] === 'driver') :
-                        $score = $subsection['scores'][$col['name']];
-                        $scoreStr = sprintf('%.1f', $score * 100);
-                        $scoreClasses = "hCellDriverScore";
-                        if ($score == 1.0) :
-                            $scoreClasses .= " hCellDriverScore-done";
-                        elseif ($score >= 0.75) :
-                            $scoreClasses .= " hCellDriverScore-almost";
-                        else :
-                            $scoreClasses .= " hCellDriverScore-notyet";
-                        endif;
-                        echo <<<HTML
-                        <td class="{$scoreClasses}">{$scoreStr}%</td>
-HTML;
-                    else :
-                        echo <<<'HTML'
-                        <td></td>
-HTML;
-                    endif;
-                endforeach;
-
-                echo <<<'HTML'
-                    </tr>
-HTML;
-
-                // Extensions.
-                foreach ($subsection['extensions'] as $extension) :
-                    echo <<<'HTML'
-                    <tr class="extension">
-HTML;
-                    foreach ($this->matrix['columns'] as $col) :
-                        if ($col['type'] === 'extension') :
-                            $extNameText = $extension['name'];
-                            if (isset($extension['url_text'])) :
-                                $extNameText = str_replace(
-                                    $extension['url_text'],
-                                    '<a href="' . $extension['url_href'] . '">' . $extension['url_text'] . '</a>',
-                                    $extNameText
-                                );
-                            endif;
-                            $cssClass = '';
-                            if ($extension['is_subext']) :
-                                $cssClass = ' class="extension-child"';
-                            endif;
-                            echo <<<HTML
-                        <td id="{$extension['target']}"{$cssClass}>
-                            {$extNameText}<a href="#{$extension['target']}" class="permalink">&para;</a>
-                        </td>
-HTML;
-                        elseif ($col['type'] === 'driver') :
-                            $driverTask = $extension['tasks'][$col['name']];
-                            $cssClasses = array('task', $driverTask['class']);
-                            $title = '';
-                            if (isset($driverTask['hint'])) :
-                                $cssClasses[] = 'footnote';
-                                $title = ' title="' . $driverTask['hint'] . '"';
-                            endif;
-
-                            $cssClassesStr = join(' ', $cssClasses);
-                            echo <<<HTML
-                        <td class="{$cssClassesStr}"{$title}>
-HTML;
-                            if (isset($driverTask['timestamp'])) :
-                                $date = date('Y-m-d', $driverTask['timestamp']);
-                                echo <<<HTML
-                            <span data-timestamp="{$driverTask['timestamp']}">{$date}</span>
-HTML;
-                            endif;
-                            echo <<<'HTML'
-                        </td>
-HTML;
-                        else :
-                            echo <<<'HTML'
-                        <td></td>
-HTML;
-                        endif;
-                    endforeach;
-                    echo <<<'HTML'
-                    </tr>
-HTML;
-                endforeach;
-            endforeach;
-        endforeach;
-        echo <<<'HTML'
-                </tbody>
-            </table>
-        </div>
-    </details>
-HTML;
+        return $parts;
     }
 
-    private function writeLeaderboard(): void
+    /**
+     * Get the data needed by the `_api.html.twig` template.
+     *
+     * @return array<string, mixed>|null Null if there is nothing to show.
+     */
+    public function getViewModel(): ?array
     {
-        $sortedDrivers = $this->leaderboard->getDriversSortedByExtsDone($this->api);
-        $numTotalExts = $this->leaderboard->getNumTotalExts();
-        $colNames = [ '#', 'Driver', 'Extensions' ];
-        if ($this->showLbVersion) {
-            $colNames[] = 'Version';
+        if (!array_key_exists('sections', $this->matrix)) {
+            return null;
         }
 
-        echo <<<HTML
-    <p>
-        There are a total of <strong>{$numTotalExts}</strong> extensions to implement.
-        The ranking is based on the current number of extensions implemented per driver.
-    </p>
-    <table class="lb">
-        <thead>
-            <tr>
-HTML;
+        return [
+            'column_groups' => $this->matrix['column_groups'],
+            'columns' => $this->matrix['columns'],
+            'sections' => $this->matrix['sections'],
+            'leaderboard' => $this->getLeaderboardViewModel(),
+        ];
+    }
 
-        foreach ($colNames as $name) :
-            echo <<<HTML
-                <th>{$name}</th>
-HTML;
-        endforeach;
+    /**
+     * @return array<string, mixed>
+     */
+    private function getLeaderboardViewModel(): array
+    {
+        $columnNames = [ '#', 'Driver', 'Extensions' ];
+        if ($this->showLbVersion) {
+            $columnNames[] = 'Version';
+        }
 
-        echo <<<'HTML'
-            </tr>
-        </thead>
-        <tbody>
-HTML;
-
+        $rows = [];
         $index = 1;
         $rank = 1;
         $prevNumExtsDone = -1;
-        foreach ($sortedDrivers as $driverName => $driverScore) {
+        foreach ($this->leaderboard->getDriversSortedByExtsDone($this->api) as $driverName => $driverScore) {
             $numExtsDone = $driverScore->getNumExtensionsDone();
             $sameRank = $prevNumExtsDone === $numExtsDone;
             if (!$sameRank) {
                 $rank = $index;
             }
 
-            switch ($rank) {
-                case 1:
-                    $rankRowClass = "lbCol-1st";
-                    break;
-                case 2:
-                    $rankRowClass = "lbCol-2nd";
-                    break;
-                case 3:
-                    $rankRowClass = "lbCol-3rd";
-                    break;
-                default:
-                    $rankRowClass = "";
-            }
+            $rows[] = [
+                'rank' => $rank,
+                'row_class' => match ($rank) {
+                    1 => 'lbCol-1st',
+                    2 => 'lbCol-2nd',
+                    3 => 'lbCol-3rd',
+                    default => '',
+                },
+                'same_rank' => $sameRank,
+                'driver' => (string) $driverName,
+                'pct_score' => sprintf("%.1f%%", $driverScore->getScore() * 100),
+                'num_exts_done' => $numExtsDone,
+                'api_version' => $driverScore->getApiVersion() ?? 'N/A',
+            ];
 
-            $rankCellClasses = array('lbCol-rank');
-            if ($sameRank) {
-                $rankCellClasses[] = 'lbCol-rank-same';
-            }
-
-            $pctScore = sprintf("%.1f%%", $driverScore->getScore() * 100);
-            $apiVersion = null;
-            if ($this->showLbVersion) {
-                $apiVersion = $driverScore->getApiVersion();
-                if ($apiVersion === null) {
-                    $apiVersion = "N/A";
-                }
-            }
-
-            $cssClassesStr = join(' ', $rankCellClasses);
-            echo <<<HTML
-            <tr class="{$rankRowClass}">
-                <th class="{$cssClassesStr}">{$rank}</th>
-                <td class="lbCol-driver">{$driverName}</td>
-                <td class="lbCol-score"><span class="lbCol-pctScore">({$pctScore})</span> {$numExtsDone}</td>
-HTML;
-            if ($this->showLbVersion) :
-                echo <<<HTML
-                <td class="lbCol-version">{$apiVersion}</td>
-HTML;
-            endif;
-
-            echo <<<'HTML'
-            </tr>
-HTML;
             $prevNumExtsDone = $numExtsDone;
             $index++;
         }
 
-        echo <<<'HTML'
-        </tbody>
-    </table>
-HTML;
+        return [
+            'num_total_exts' => $this->leaderboard->getNumTotalExts(),
+            'show_version' => $this->showLbVersion,
+            'column_names' => $columnNames,
+            'rows' => $rows,
+        ];
     }
 }

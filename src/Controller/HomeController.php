@@ -26,132 +26,97 @@ namespace Mesamatrix\Controller;
 use Mesamatrix\Config;
 use Mesamatrix\Paths;
 use Psr\Log\LoggerInterface;
+use Twig\Environment;
 use Mesamatrix\Parser\Constants;
 use Mesamatrix\Xml\FeaturesXmlLoader;
 use SimpleXMLElement;
 
 class HomeController extends BaseController
 {
-    /** @var array<int, array{url: string, timestamp: int, subject: string}> */
-    private $commits = array();
-
-    /** @var ApiSubController[] */
-    private $apiControllers = array();
+    /**
+     * The APIs shown on the page, in order, and whether their leaderboard
+     * shows the API version supported by each driver.
+     *
+     * @var list<array{string, bool}>
+     */
+    private const array APIS = [
+        [Constants::VK_NAME, true],
+        [Constants::GL_NAME, true],
+        [Constants::GLES_NAME, true],
+        [Constants::GL_OR_ES_EXTRA_NAME, false],
+        [Constants::RUSTICL_OPENCL_NAME, true],
+    ];
 
     public function __construct(
         Config $config,
         LoggerInterface $logger,
         Paths $paths,
+        Environment $twig,
         private readonly FeaturesXmlLoader $featuresXml,
     ) {
-        parent::__construct($config, $logger, $paths);
+        parent::__construct($config, $logger, $paths, $twig);
 
         $this->setPage('Home');
-        $this->apiControllers[] = new ApiSubController(Constants::VK_NAME, true);
-        $this->apiControllers[] = new ApiSubController(Constants::GL_NAME, true);
-        $this->apiControllers[] = new ApiSubController(Constants::GLES_NAME, true);
-        $this->apiControllers[] = new ApiSubController(Constants::GL_OR_ES_EXTRA_NAME, false);
-        $this->apiControllers[] = new ApiSubController(Constants::RUSTICL_OPENCL_NAME, true);
 
         $this->addCssScript('css/jquery.tipsy.css');
 
         $this->addJsScript('js/jquery.tipsy.min.js');
     }
 
-    protected function computeRendering(): void
+    protected function getTemplate(): string
     {
+        return 'home.html.twig';
+    }
+
+    protected function getContext(): array
+    {
+        $context = [
+            'mesa_web' => $this->config->getValue('git', 'mesa_web'),
+            'mesa_branch' => $this->config->getValue('git', 'branch'),
+            'commits' => [],
+            'apis' => [],
+        ];
+
         if (!$this->featuresXml->exists()) {
             // Not generated yet (e.g. `parse` never ran): render the page without data.
             $this->logger->critical("The file doesn't exist: \"{$this->featuresXml->getFilepath()}\"");
-            return;
+            return $context;
         }
 
         $xml = $this->featuresXml->load();
 
-        $this->createCommitsModel($xml);
+        $context['commits'] = $this->createCommitsModel($xml);
 
-        foreach ($this->apiControllers as $apiController) {
+        foreach (self::APIS as [$apiName, $showLbVersion]) {
+            $apiController = new ApiSubController($apiName, $showLbVersion);
             $apiController->prepare($xml);
+            $api = $apiController->getViewModel();
+            if ($api !== null) {
+                $context['apis'][] = $api;
+            }
         }
+
+        return $context;
     }
 
-    private function createCommitsModel(SimpleXMLElement $xml): void
+    /**
+     * @return list<array{url: string, timestamp: int, subject: string}>
+     */
+    private function createCommitsModel(SimpleXMLElement $xml): array
     {
-        $this->commits = array();
+        $commits = [];
 
         $numCommits = $this->config->getValue('info', 'commitlog_length', 10);
         $numCommits = min($numCommits, $xml->commits->commit->count());
         for ($i = 0; $i < $numCommits; ++$i) {
             $xmlCommit = $xml->commits->commit[$i];
-            $this->commits[] = array(
+            $commits[] = array(
                 'url' => $this->config->getValue('git', 'mesa_commit_url') . $xmlCommit['hash'],
                 'timestamp' => (int) $xmlCommit['timestamp'],
                 'subject' => (string) $xmlCommit['subject']
             );
         }
-    }
 
-    protected function writeHtmlPage(): void
-    {
-        $mesaWeb = $this->config->getValue('git', 'mesa_web');
-        $mesaBranch = $this->config->getValue('git', 'branch');
-        $projectUrl = $this->config->getValue('info', 'project_url');
-
-        echo <<<HTML
-    <p>
-        This page is a graphical representation of the text file
-        <a href="{$mesaWeb}/blob/$mesaBranch/docs/features.txt" target="_blank">docs/features.txt</a>
-        from the Mesa repository.
-    </p>
-    <p>
-        Although this text file is updated by the Mesa developers themselves, it might not contain an exhaustive list
-        of each drivers features and subtleties. For more information, it is advised to look at the
-        <a href="{$mesaWeb}" target="_blank">source code</a> or ask the developers on their
-        <a href="https://mesa3d.org/lists.html" target="_blank">mailing list</a>.
-    </p>
-    <p>
-        Feel free to open an issue or create a PR on <a href="{$projectUrl}" target="_blank">GitHub</a>, or join the
-        Matrix room <a href="https://matrix.to/#/%23mesamatrix:matrix.org" target="_blank">#mesamatrix:matrix.org</a>.
-    </p>
-
-    <h1>Last commits</h1>
-    <table class="commits">
-        <thead>
-            <tr>
-                <th>Age</th>
-                <th>Commit message</th>
-            </tr>
-        </thead>
-        <tbody>
-HTML;
-
-        // Commit list.
-        foreach ($this->commits as $commit) :
-            $dateRfc = date(DATE_RFC2822, $commit['timestamp']);
-            $dateHumanReadable = date('Y-m-d H:i', $commit['timestamp']);
-
-            echo <<<HTML
-            <tr>
-                <td class="commitsAge toRelativeDate" data-timestamp="{$dateRfc}">{$dateHumanReadable}</td>
-                <td><a href="{$commit['url']}">{$commit['subject']}</a></td>
-            </tr>
-HTML;
-        endforeach;
-
-        echo <<<HTML
-            <tr>
-                <td colspan="2">
-                    <noscript>(Dates are UTC)<br/></noscript>
-                    <a href="{$mesaWeb}/-/commits/$mesaBranch/docs/features.txt">More...</a>
-                </td>
-            </tr>
-        </tbody>
-    </table>
-HTML;
-
-        // APIs matrices.
-        foreach ($this->apiControllers as $apiController) {
-            $apiController->writeMatrix();
-        }
+        return $commits;
     }
 }

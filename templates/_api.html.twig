@@ -1,0 +1,88 @@
+{#
+ # Matrix of one API (e.g. Vulkan): leaderboard, then the table of extensions
+ # per driver. Expects `api`, built by ApiSubController::getViewModel().
+ #}
+{% set num_columns = api.columns|length %}
+{% for section in api.sections %}
+    <h1 id="{{ section.target }}">{{ section.name }}<a href="#{{ section.target }}" class="permalink">&para;</a></h1>
+{% include '_leaderboard.html.twig' with { leaderboard: api.leaderboard } only %}
+    <details>
+        <summary>Drivers details</summary>
+        <div class="matrix-container">
+            <table class="matrix">
+{% for colgroup in api.column_groups %}
+{% for col_idx in colgroup.columns %}
+                <colgroup{% if api.columns[col_idx].type == 'driver' %} class="hl"{% endif %}></colgroup>
+{% endfor %}
+{% endfor %}
+                <thead>
+                    <tr>
+{# Header (vendors). #}
+{% for colgroup in api.column_groups %}
+{% if colgroup.name is empty %}
+                        <th></th>
+{% else %}
+                        <th colspan="{{ colgroup.columns|length }}" class="hCellHeader">{{ colgroup.name }}</th>
+{% endif %}
+{% endfor %}
+                    </tr>
+                    <tr>
+{# Header (drivers). #}
+{% for col in api.columns %}
+{% if col.type == 'extension' or col.type == 'driver' %}
+                        <th class="hCellHeader hCellVendor-{{ col.vendor_class }}">{{ col.name }}</th>
+{% elseif col.type == 'separator' %}
+                        <th class="hCellSep">{{ col.name }}</th>
+{% else %}
+                        <th class="">{{ col.name }}</th>
+{% endif %}
+{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+{% for subsection in section.subsections %}
+{% if subsection.name is not empty %}
+                    <tr>
+                        <td colspan="{{ num_columns }}">
+                            <h2 id="{{ subsection.target }}">{{ subsection.name }}<a href="#{{ subsection.target }}" class="permalink">&para;</a></h2>
+                        </td>
+                    </tr>
+{% endif %}
+{# Scores. #}
+                    <tr>
+{% for col in api.columns %}
+{% if col.type == 'driver' %}
+{% set score = subsection.scores[col.name] ?? 0 %}
+                        <td class="hCellDriverScore {% if score == 1.0 %}hCellDriverScore-done{% elseif score >= 0.75 %}hCellDriverScore-almost{% else %}hCellDriverScore-notyet{% endif %}">{{ '%.1f'|format(score * 100) }}%</td>
+{% else %}
+                        <td></td>
+{% endif %}
+{% endfor %}
+                    </tr>
+{# Extensions. #}
+{% for extension in subsection.extensions %}
+                    <tr class="extension">
+{% for col in api.columns %}
+{% if col.type == 'extension' %}
+                        <td id="{{ extension.target }}"{% if extension.is_subext %} class="extension-child"{% endif %}>
+                            {% for part in extension.name_parts %}{% if part.href is not null %}<a href="{{ part.href }}">{{ part.text }}</a>{% else %}{{ part.text }}{% endif %}{% endfor %}<a href="#{{ extension.target }}" class="permalink">&para;</a>
+                        </td>
+{% elseif col.type == 'driver' %}
+{% set task = extension.tasks[col.name] %}
+                        <td class="task {{ task.class }}{% if task.hint is not null %} footnote{% endif %}"{% if task.hint is not null %} title="{{ task.hint }}"{% endif %}>
+{% if task.timestamp is not null %}
+                            <span data-timestamp="{{ task.timestamp }}">{{ task.timestamp|date('Y-m-d') }}</span>
+{% endif %}
+                        </td>
+{% else %}
+                        <td></td>
+{% endif %}
+{% endfor %}
+                    </tr>
+{% endfor %}
+{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </details>
+{% endfor %}

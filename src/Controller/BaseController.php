@@ -26,6 +26,7 @@ namespace Mesamatrix\Controller;
 use Mesamatrix\Config;
 use Mesamatrix\Paths;
 use Psr\Log\LoggerInterface;
+use Twig\Environment;
 
 abstract class BaseController
 {
@@ -48,6 +49,7 @@ abstract class BaseController
         protected readonly Config $config,
         protected readonly LoggerInterface $logger,
         protected readonly Paths $paths,
+        protected readonly Environment $twig,
     ) {
         $this->addCssScript('css/gh-fork-ribbon.css');
         $this->addCssScript('css/style.css?v=' . ($this->config->getValue("info", "version")));
@@ -69,7 +71,8 @@ abstract class BaseController
      */
     final protected function setPage(string $page): void
     {
-        $this->pageIdx = array_search($page, array_keys($this->pages));
+        $index = array_search($page, array_keys($this->pages), true);
+        $this->pageIdx = $index === false ? -1 : $index;
     }
 
     /**
@@ -91,139 +94,62 @@ abstract class BaseController
     }
 
     /**
-     * Write the HTML code.
+     * Render the HTML page.
+     *
+     * The caller decides what to do with it (send it, write it to a file...).
      */
-    final public function writeHtml(): void
+    final public function render(): string
     {
-        $this->computeRendering();
-
-        $this->writeHtmlHeader();
-        $this->writeHtmlPage();
-        $this->writeHtmlFooter();
+        return $this->twig->render($this->getTemplate(), array_merge(
+            $this->getBaseContext(),
+            $this->getContext()
+        ));
     }
 
     /**
-     * Compute the data needed for rendering.
+     * Get the Twig template of the page (it should extend `base.html.twig`).
      */
-    abstract protected function computeRendering(): void;
+    abstract protected function getTemplate(): string;
 
     /**
-     * Write the content of the HTML page.
+     * Get the variables specific to the page template.
+     *
+     * This is where pages load their data. It's called on every render(), so
+     * it must not keep state between calls.
+     *
+     * @return array<string, mixed>
      */
-    abstract protected function writeHtmlPage(): void;
-
-    /**
-     * Write the HTML page header.
-     */
-    final protected function writeHtmlHeader(): void
+    protected function getContext(): array
     {
-        $projectTitle = $this->config->getValue("info", "title");
-        $projectDescription = $this->config->getValue("info", "description");
-
-        echo <<<HTML
-<!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="utf-8"/>
-        <meta name="description" content="{$projectDescription}"/>
-
-        <title>{$projectTitle}</title>
-
-        <meta property="og:title" content="Mesamatrix: {$projectTitle}" />
-        <meta property="og:type" content="website" />
-        <meta property="og:image" content="//mesamatrix.net/images/mesamatrix-logo.png" />
-
-        <link rel="icon" href="images/gears.png" type="image/png" />
-        <link rel="alternate" type="application/rss+xml" title="rss feed" href="rss.php" />
-HTML;
-
-        foreach ($this->cssScripts as $script) :
-            echo <<<HTML
-        <link href="{$script}" rel="stylesheet" type="text/css" media="all" />
-HTML;
-        endforeach;
-
-        foreach ($this->jsScripts as $script) :
-            echo <<<HTML
-        <script src="{$script}"></script>
-HTML;
-        endforeach;
-
-        echo <<<'HTML'
-    </head>
-    <body>
-        <header>
-            <a href="."><img src="images/banner.svg" class="banner" alt="Mesamatrix banner" /></a>
-HTML;
-
-        if ($this->showMenu) :
-            echo <<<'HTML'
-            <div class="menu">
-                <ul class="menu-list">
-HTML;
-            $i = 0;
-            foreach ($this->pages as $page => $link) :
-                $item = "<a href=\"" . $link . "\">" . $page . "</a>";
-                if ($i === $this->pageIdx) :
-                    echo <<<HTML
-                        <li class="menu-selected">{$item}</li>
-HTML;
-                else :
-                    echo <<<HTML
-                        <li><a href="{$link}">{$page}</a></li>
-HTML;
-                endif;
-                ++$i;
-            endforeach;
-
-            echo <<<'HTML'
-                    <li><a href="rss.php" class="rss"><img class="rss" src="images/feed.svg" alt="RSS feed" /></a></li>
-                </ul>
-            </div>
-HTML;
-        endif;
-
-        echo <<<'HTML'
-<!-- Matomo -->
-<script>
-  var _paq = window._paq = window._paq || [];
-  /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
-  _paq.push(['trackPageView']);
-  _paq.push(['enableLinkTracking']);
-  (function() {
-    var u="https://matomo.foolstep.com/";
-    _paq.push(['setTrackerUrl', u+'matomo.php']);
-    _paq.push(['setSiteId', '1']);
-    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
-    g.type='text/javascript'; g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
-  })();
-</script>
-<!-- End Matomo Code -->
-        </header>
-        <main>
-HTML;
+        return [];
     }
 
     /**
-     * Write the HTML page footer.
+     * Get the variables used by `base.html.twig`.
+     *
+     * @return array<string, mixed>
      */
-    final protected function writeHtmlFooter(): void
+    private function getBaseContext(): array
     {
-        $projectUrl = $this->config->getValue("info", "project_url");
+        $menuPages = [];
+        $i = 0;
+        foreach ($this->pages as $name => $link) {
+            $menuPages[] = [
+                'name' => $name,
+                'link' => $link,
+                'selected' => $i === $this->pageIdx,
+            ];
+            ++$i;
+        }
 
-        echo <<<HTML
-        </main>
-        <footer>
-            <a class="github-fork-ribbon" href="{$projectUrl}" data-ribbon="Fork me on GitHub" title="Fork me on GitHub">Fork me on GitHub</a>
-            <div class="theme-switch-wrapper">
-                <label class="theme-switch" for="checkbox">
-                    <input type="checkbox" id="checkbox" />
-                    <div class="slider round"></div>
-                </label>
-            </div>
-        </footer>
-    </body>
-</html>
-HTML;
+        return [
+            'project_title' => $this->config->getValue("info", "title"),
+            'project_description' => $this->config->getValue("info", "description"),
+            'project_url' => $this->config->getValue("info", "project_url"),
+            'css_scripts' => $this->cssScripts,
+            'js_scripts' => $this->jsScripts,
+            'show_menu' => $this->showMenu,
+            'menu_pages' => $menuPages,
+        ];
     }
 }

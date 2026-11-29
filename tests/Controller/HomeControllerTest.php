@@ -26,6 +26,7 @@ namespace Mesamatrix\Tests\Controller;
 use Mesamatrix\Config;
 use Mesamatrix\Controller\HomeController;
 use Mesamatrix\Paths;
+use Mesamatrix\View\TwigFactory;
 use Mesamatrix\Xml\FeaturesXmlException;
 use Mesamatrix\Xml\FeaturesXmlLoader;
 use PHPUnit\Framework\TestCase;
@@ -51,10 +52,13 @@ final class HomeControllerTest extends TestCase
     {
         $root = dirname(__DIR__, 2);
 
+        $paths = new Paths($root);
+
         return new HomeController(
             new Config($root . '/tests/resources/config'),
             new NullLogger(),
-            new Paths($root),
+            $paths,
+            TwigFactory::create($paths, false),
             new FeaturesXmlLoader($this->tmpFile),
         );
     }
@@ -64,28 +68,78 @@ final class HomeControllerTest extends TestCase
         unlink($this->tmpFile);
         $controller = $this->createController();
 
-        ob_start();
-        $controller->writeHtml();
-        $html = (string) ob_get_clean();
+        $html = $controller->render();
 
         $this->assertStringContainsString('<h1>Last commits</h1>', $html);
         $this->assertStringContainsString('</html>', $html);
     }
 
-    public function testThrowsBeforeAnyOutputWhenXmlIsInvalid(): void
+    public function testThrowsWhenXmlIsInvalid(): void
     {
         file_put_contents($this->tmpFile, '<mesa>');
         $controller = $this->createController();
 
-        ob_start();
-        try {
-            $controller->writeHtml();
-            $this->fail('Expected a FeaturesXmlException.');
-        } catch (FeaturesXmlException) {
-            // Nothing must be sent, so that the error handler can still send an HTTP 500.
-            $this->assertSame('', ob_get_contents());
-        } finally {
-            ob_end_clean();
+        // render() returns the page instead of printing it, so nothing is sent
+        // before the exception and the error handler can still send an HTTP 500.
+        $this->expectException(FeaturesXmlException::class);
+
+        $controller->render();
+    }
+
+    private function renderHostileFixture(): \Dom\HTMLDocument
+    {
+        copy(dirname(__DIR__) . '/resources/features/hostile.xml', $this->tmpFile);
+
+        return \Dom\HTMLDocument::createFromString($this->createController()->render(), LIBXML_NOERROR);
+    }
+
+    public function testRenderingTwiceGivesTheSamePage(): void
+    {
+        copy(dirname(__DIR__) . '/resources/features/hostile.xml', $this->tmpFile);
+        $controller = $this->createController();
+
+        $this->assertSame($controller->render(), $controller->render());
+    }
+
+    public function testEscapesCommitSubject(): void
+    {
+        $doc = $this->renderHostileFixture();
+
+        $link = $doc->querySelector('table.commits tbody a');
+        $this->assertNotNull($link);
+        $this->assertSame('<script>alert(1)</script> & more', $link->textContent);
+        $this->assertNull($doc->querySelector('main script'));
+    }
+
+    public function testEscapesExtensionNameAndKeepsItsLink(): void
+    {
+        $doc = $this->renderHostileFixture();
+
+        $cell = $doc->querySelector('tr.extension td[id]');
+        $this->assertNotNull($cell);
+        // The markup in the name is shown as text, not interpreted.
+        $this->assertNull($cell->querySelector('b'));
+        $this->assertStringContainsString('<b>bold</b>', $cell->textContent);
+
+        // Both occurrences of the link text become links, with the href intact.
+        $links = $cell->querySelectorAll('a:not(.permalink)');
+        $this->assertCount(2, $links);
+        foreach ($links as $link) {
+            $this->assertSame('GL_ARB_foo', $link->textContent);
+            $this->assertSame('https://example.org/?a=1&b="2"', $link->getAttribute('href'));
         }
+    }
+
+    public function testEscapesHintsInTitleAttributes(): void
+    {
+        $doc = $this->renderHostileFixture();
+
+        $tasks = $doc->querySelectorAll('tr.extension td.task');
+        $this->assertCount(2, $tasks);
+        // mesa, then radeonsi.
+        $this->assertSame('mesa "hint" <i>', $tasks[0]->getAttribute('title'));
+        $this->assertSame('" onmouseover="alert(1)', $tasks[1]->getAttribute('title'));
+        $this->assertFalse($tasks[1]->hasAttribute('onmouseover'));
+        $this->assertNull($doc->querySelector('[onmouseover]'));
     }
 }

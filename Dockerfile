@@ -8,11 +8,12 @@ RUN apk add --no-cache composer
 
 WORKDIR /app
 
-RUN mkdir config public src vendor
+RUN mkdir config public src templates vendor
 COPY config ./config/
 COPY public ./public/
 COPY scripts ./scripts/
 COPY src ./src/
+COPY templates ./templates/
 COPY \
     composer.json \
     composer.lock \

@@ -24,35 +24,19 @@ namespace Mesamatrix\Controller;
 use Mesamatrix\Config;
 use Mesamatrix\Paths;
 use Psr\Log\LoggerInterface;
+use Twig\Environment;
 
 class BotController extends BaseController
 {
-    public function __construct(Config $config, LoggerInterface $logger, Paths $paths)
+    public function __construct(Config $config, LoggerInterface $logger, Paths $paths, Environment $twig)
     {
-        parent::__construct($config, $logger, $paths);
+        parent::__construct($config, $logger, $paths, $twig);
 
         $this->setShowMenu(false);
     }
 
-    protected function computeRendering(): void
+    protected function getTemplate(): string
     {
-    }
-
-    protected function writeHtmlPage(): void
-    {
-        echo <<<'HTML'
-    <h1>What is this bot?</h1>
-    <p>If you got to this page, it's probably because you encountered an unknown User Agent with a
-    link that led you here.</p>
-    <h2><code>Mesamatrix-LinkChecker</code></h2>
-    </li>
-    <p>This bot is part of the script that updates this website. Based on the API extension names
-    (e.g. <code>VK_KHR_index_type_uint8</code>), it tries to find a URL that would link to a
-    documentation page (e.g.
-    <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VK_KHR_index_type_uint8.html">https://docs.vulkan.org/refpages/latest/refpages/source/VK_KHR_index_type_uint8.html</a>).</p>
-    <p>The first time Mesamatrix is set up it tries a URL for all the extensions (~700 URLs) and
-    cache the result for 3 months (to prevent spamming). When updating, if a new API extension is
-    found, it tries just the one URL and cache the result.</p>
-HTML;
+        return 'bot.html.twig';
     }
 }

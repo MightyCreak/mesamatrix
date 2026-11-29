@@ -1,0 +1,25 @@
+    <p>
+        There are a total of <strong>{{ leaderboard.num_total_exts }}</strong> extensions to implement.
+        The ranking is based on the current number of extensions implemented per driver.
+    </p>
+    <table class="lb">
+        <thead>
+            <tr>
+{% for name in leaderboard.column_names %}
+                <th>{{ name }}</th>
+{% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+{% for row in leaderboard.rows %}
+            <tr class="{{ row.row_class }}">
+                <th class="lbCol-rank{% if row.same_rank %} lbCol-rank-same{% endif %}">{{ row.rank }}</th>
+                <td class="lbCol-driver">{{ row.driver }}</td>
+                <td class="lbCol-score"><span class="lbCol-pctScore">({{ row.pct_score }})</span> {{ row.num_exts_done }}</td>
+{% if leaderboard.show_version %}
+                <td class="lbCol-version">{{ row.api_version }}</td>
+{% endif %}
+            </tr>
+{% endfor %}
+        </tbody>
+    </table>
