@@ -20,6 +20,7 @@
 
     "require": {
         "monolog/monolog": "^3",
+        "psr/log": "^3",
         "suin/php-rss-writer": "^1",
         "symfony/console": "^7",
         "symfony/error-handler": "^7",
