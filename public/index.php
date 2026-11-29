@@ -22,6 +22,7 @@ declare(strict_types=1);
  */
 
 use Mesamatrix\Controller\HomeController;
+use Mesamatrix\Controller\NotSetUpController;
 use Mesamatrix\Kernel;
 use Mesamatrix\Xml\FeaturesXmlLoader;
 
@@ -30,5 +31,14 @@ $kernel = require __DIR__ . '/../src/bootstrap.php';
 
 $featuresXml = new FeaturesXmlLoader($kernel->paths->private($kernel->config->getValue('info', 'xml_file', 'features.xml')));
 
-$controller = new HomeController($kernel->config, $kernel->logger, $kernel->paths, $kernel->twig, $featuresXml);
+if ($featuresXml->exists()) {
+    $controller = new HomeController($kernel->config, $kernel->logger, $kernel->paths, $kernel->twig, $featuresXml);
+} else {
+    // features.xml hasn't been generated yet: Mesamatrix isn't set up.
+    $kernel->logger->warning('Mesamatrix is not set up yet: "' . $featuresXml->getFilepath() . '" doesn\'t exist.');
+    http_response_code(503);
+    header('Retry-After: ' . NotSetUpController::RETRY_AFTER);
+    $controller = new NotSetUpController($kernel->config, $kernel->logger, $kernel->paths, $kernel->twig);
+}
+
 echo $controller->render();

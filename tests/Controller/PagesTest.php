@@ -28,6 +28,7 @@ use Mesamatrix\Controller\AboutController;
 use Mesamatrix\Controller\BaseController;
 use Mesamatrix\Controller\BotController;
 use Mesamatrix\Controller\DonateController;
+use Mesamatrix\Controller\NotSetUpController;
 use Mesamatrix\Paths;
 use Mesamatrix\View\TwigFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -85,6 +86,7 @@ final class PagesTest extends TestCase
             'about' => [AboutController::class, 'About Mesamatrix'],
             'bot' => [BotController::class, 'What is this bot?'],
             'donate' => [DonateController::class, 'Why make a donation?'],
+            'not set up' => [NotSetUpController::class, 'Mesamatrix is not set up yet'],
         ];
     }
 
@@ -146,5 +148,18 @@ final class PagesTest extends TestCase
             iterator_to_array($doc->querySelectorAll('td.contributor-total-donation'))
         );
         $this->assertSame(["CA$\u{a0}27.50", "CA$\u{a0}12.34", "CA$\u{a0}5.00", "CA$\u{a0}100.00"], $totals);
+    }
+
+    public function testNotSetUpPageExplainsHowToSetUp(): void
+    {
+        $doc = $this->render(NotSetUpController::class);
+
+        $commands = $doc->querySelector('main pre');
+        $this->assertNotNull($commands);
+        $this->assertStringContainsString('./mesamatrixctl setup', $commands->textContent);
+        $this->assertStringContainsString('./mesamatrixctl parse', $commands->textContent);
+
+        // The page is public: it must not reveal where Mesamatrix is installed.
+        $this->assertStringNotContainsString(dirname(__DIR__, 2), $doc->saveHtml());
     }
 }

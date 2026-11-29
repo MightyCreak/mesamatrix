@@ -70,20 +70,16 @@ class HomeController extends BaseController
 
     protected function getContext(): array
     {
+        // Throws if features.xml doesn't exist: the entry point shows the
+        // NotSetUpController page instead in that case.
+        $xml = $this->featuresXml->load();
+
         $context = [
             'mesa_web' => $this->config->getValue('git', 'mesa_web'),
             'mesa_branch' => $this->config->getValue('git', 'branch'),
             'commits' => [],
             'apis' => [],
         ];
-
-        if (!$this->featuresXml->exists()) {
-            // Not generated yet (e.g. `parse` never ran): render the page without data.
-            $this->logger->critical("The file doesn't exist: \"{$this->featuresXml->getFilepath()}\"");
-            return $context;
-        }
-
-        $xml = $this->featuresXml->load();
 
         $context['commits'] = $this->createCommitsModel($xml);
 
