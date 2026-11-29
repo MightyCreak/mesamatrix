@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace Mesamatrix\Leaderboard;
 
 use Mesamatrix\Parser\Constants;
+use Mesamatrix\Xml\ExtensionNode;
 
 class Leaderboard
 {
@@ -76,65 +77,42 @@ class Leaderboard
     private function loadApi(\SimpleXMLElement $xmlApi): void
     {
         foreach ($xmlApi->versions->version as $xmlVersion) {
-            // Count total extensions and sub-extensions.
-            $numTotalExts = count($xmlVersion->extensions->extension);
+            // List extensions and sub-extensions.
+            $xmlExts = [];
             foreach ($xmlVersion->extensions->extension as $xmlExt) {
-                $xmlSubExts = $xmlExt->xpath('./subextensions/subextension');
-                $numTotalExts += count($xmlSubExts);
+                $xmlExts[] = $xmlExt;
+                foreach (ExtensionNode::getSubExtensions($xmlExt) as $xmlSubExt) {
+                    $xmlExts[] = $xmlSubExt;
+                }
             }
 
             $lbApiVersion = $this->createApiVersion(
                 (string) $xmlVersion["name"],
                 (string) $xmlVersion["version"],
-                $numTotalExts
+                count($xmlExts)
             );
 
-            // Count done mesa extensions and sub-extensions.
+            // Count done extensions and sub-extensions, for mesa and for each
+            // driver, in a single pass.
             $numDoneExts = 0;
-            foreach ($xmlVersion->extensions->extension as $xmlExt) {
-                // Extension.
+            /** @var array<string, int> */
+            $numDoneExtsPerDriver = [];
+            foreach ($xmlExts as $xmlExt) {
                 if ($xmlExt->mesa["status"] == Constants::STATUS_DONE) {
                     $numDoneExts += 1;
                 }
 
-                // Sub-extensions.
-                $xmlSubExts = $xmlExt->xpath('./subextensions/subextension');
-                foreach ($xmlSubExts as $xmlSubExt) {
-                    if ($xmlSubExt->mesa["status"] == Constants::STATUS_DONE) {
-                        $numDoneExts += 1;
-                    }
+                foreach (array_keys(ExtensionNode::getSupportedDrivers($xmlExt)) as $driverName) {
+                    $numDoneExtsPerDriver[$driverName] = ($numDoneExtsPerDriver[$driverName] ?? 0) + 1;
                 }
             }
 
             $lbApiVersion->addDriver("mesa", $numDoneExts);
 
-            // Count done extensions and sub-extensions for each drivers.
             foreach ($xmlApi->vendors->vendor as $vendor) {
                 foreach ($vendor->drivers->driver as $driver) {
                     $driverName = (string) $driver["name"];
-
-                    // Count done extensions and sub-extensions for $driverName.
-                    $numDoneExts = 0;
-                    foreach ($xmlVersion->extensions->extension as $xmlExt) {
-                        // Extension.
-                        $xmlSupportedDrivers = $xmlExt->xpath("./supported-drivers/driver[@name='{$driverName}']");
-                        $xmlSupportedDriver = !empty($xmlSupportedDrivers) ? $xmlSupportedDrivers[0] : null;
-                        if ($xmlSupportedDriver) {
-                            $numDoneExts += 1;
-                        }
-
-                        // Sub-extensions.
-                        $xmlSubExts = $xmlExt->xpath('./subextensions/subextension');
-                        foreach ($xmlSubExts as $xmlSubExt) {
-                            $xmlSupportedDrivers = $xmlSubExt->xpath("./supported-drivers/driver[@name='{$driverName}']");
-                            $xmlSupportedDriver = !empty($xmlSupportedDrivers) ? $xmlSupportedDrivers[0] : null;
-                            if ($xmlSupportedDriver) {
-                                $numDoneExts += 1;
-                            }
-                        }
-                    }
-
-                    $lbApiVersion->addDriver($driverName, $numDoneExts);
+                    $lbApiVersion->addDriver($driverName, $numDoneExtsPerDriver[$driverName] ?? 0);
                 }
             }
         }

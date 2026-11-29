@@ -25,6 +25,7 @@ namespace Mesamatrix\Controller;
 
 use Mesamatrix\Leaderboard\Leaderboard;
 use Mesamatrix\Parser\Constants;
+use Mesamatrix\Xml\ExtensionNode;
 use SimpleXMLElement;
 
 class ApiSubController
@@ -239,8 +240,7 @@ class ApiSubController
 
             foreach ($xmlVersion->extensions->extension as $xmlExt) {
                 $this->addExtension($subsection, $xmlExt, false, $vendors);
-                $xmlSubExts = $xmlExt->xpath('./subextensions/subextension');
-                foreach ($xmlSubExts as $xmlSubExt) {
+                foreach (ExtensionNode::getSubExtensions($xmlExt) as $xmlSubExt) {
                     $this->addExtension($subsection, $xmlSubExt, true, $vendors);
                 }
             }
@@ -287,14 +287,14 @@ class ApiSubController
         $extTask['hint'] = isset($xmlExt->mesa['hint']) ? (string) $xmlExt->mesa['hint'] : null;
         $extension['tasks']['mesa'] = $extTask;
 
+        $xmlSupportedDrivers = ExtensionNode::getSupportedDrivers($xmlExt);
         foreach ($vendors->vendor as $vendor) {
             foreach ($vendor->drivers->driver as $driver) {
                 $driverName = (string) $driver['name'];
 
                 $extTask = array('timestamp' => null, 'hint' => null);
-                $xmlSupportedDrivers = $xmlExt->xpath("./supported-drivers/driver[@name='{$driverName}']");
-                $xmlSupportedDriver = !empty($xmlSupportedDrivers) ? $xmlSupportedDrivers[0] : null;
-                if ($xmlSupportedDriver) {
+                $xmlSupportedDriver = $xmlSupportedDrivers[$driverName] ?? null;
+                if ($xmlSupportedDriver !== null) {
                     $extTask['class'] = 'isDone';
                     if (!empty($xmlSupportedDriver->modified)) {
                         $extTask['timestamp'] = (int) $xmlSupportedDriver->modified->date;
