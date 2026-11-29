@@ -43,19 +43,37 @@ final class PagesTest extends TestCase
     /**
      * @param class-string<BaseController> $controllerClass
      */
-    private function render(string $controllerClass): \Dom\HTMLDocument
+    private function createController(string $controllerClass): BaseController
     {
         $root = dirname(__DIR__, 2);
         // Private files come from the test resources (e.g. contributors.json).
         $paths = new Paths($root, 'tests/resources/private');
-        $controller = new $controllerClass(
+
+        return new $controllerClass(
             new Config($root . '/config'),
             new NullLogger(),
             $paths,
             TwigFactory::create($paths, false),
         );
+    }
 
-        return \Dom\HTMLDocument::createFromString($controller->render(), LIBXML_NOERROR);
+    /**
+     * @param class-string<BaseController> $controllerClass
+     */
+    private function render(string $controllerClass): \Dom\HTMLDocument
+    {
+        return \Dom\HTMLDocument::createFromString($this->createController($controllerClass)->render(), LIBXML_NOERROR);
+    }
+
+    /**
+     * @param class-string<BaseController> $controllerClass
+     */
+    #[DataProvider('controllersProvider')]
+    public function testRenderingTwiceGivesTheSamePage(string $controllerClass): void
+    {
+        $controller = $this->createController($controllerClass);
+
+        $this->assertSame($controller->render(), $controller->render());
     }
 
     /**
@@ -68,6 +86,14 @@ final class PagesTest extends TestCase
             'bot' => [BotController::class, 'What is this bot?'],
             'donate' => [DonateController::class, 'Why make a donation?'],
         ];
+    }
+
+    /**
+     * @return array<string, array{class-string<BaseController>}>
+     */
+    public static function controllersProvider(): array
+    {
+        return array_map(fn (array $page): array => [$page[0]], self::pagesProvider());
     }
 
     /**

@@ -33,9 +33,6 @@ use Mesamatrix\Donation\YearContributors;
 
 class DonateController extends BaseController
 {
-    /** @var array<string, YearContributors> */
-    private $yearsContributors = array();
-
     public function __construct(Config $config, LoggerInterface $logger, Paths $paths, Environment $twig)
     {
         parent::__construct($config, $logger, $paths, $twig);
@@ -48,13 +45,16 @@ class DonateController extends BaseController
     /**
      * Load contributors' donations.
      *
-     * Sorted by year and by donation descending.
+     * @return array<string|int, YearContributors> The donations per year, sorted
+     *     by year and by donation descending.
      */
-    private function loadContributors(): void
+    private function loadContributors(): array
     {
+        $yearsContributors = [];
+
         $contribsPath = $this->paths->private('contributors.json');
         if (!file_exists($contribsPath)) {
-            return;
+            return $yearsContributors;
         }
 
         $contribsContents = file_get_contents($contribsPath);
@@ -70,12 +70,12 @@ class DonateController extends BaseController
                 $contributor->date = $date;
                 $contributor->donation = $jsonContributor->donation;
 
-                if (!array_key_exists($year, $this->yearsContributors)) {
+                if (!array_key_exists($year, $yearsContributors)) {
                     $yearContributors = new YearContributors();
                     $yearContributors->year = $year;
-                    $this->yearsContributors[$year] = $yearContributors;
+                    $yearsContributors[$year] = $yearContributors;
                 } else {
-                    $yearContributors = $this->yearsContributors[$year];
+                    $yearContributors = $yearsContributors[$year];
                 }
 
                 $yearContributors->contributors[] = $contributor;
@@ -84,14 +84,14 @@ class DonateController extends BaseController
 
             // Add current year, if not there yet.
             $currentYear = (new DateTime())->format("Y");
-            if (!array_key_exists($currentYear, $this->yearsContributors)) {
+            if (!array_key_exists($currentYear, $yearsContributors)) {
                 $yearContributor = new YearContributors();
                 $yearContributor->year = $currentYear;
-                $this->yearsContributors[$currentYear] = $yearContributor;
+                $yearsContributors[$currentYear] = $yearContributor;
             }
 
             // For each year, sort by donation desc.
-            foreach ($this->yearsContributors as &$yearContributor) {
+            foreach ($yearsContributors as &$yearContributor) {
                 $contributors = &$yearContributor->contributors;
                 usort($contributors, function ($a, $b) {
                     $diff = $b->donation - $a->donation;
@@ -100,13 +100,10 @@ class DonateController extends BaseController
             }
 
             // Sort by year desc.
-            krsort($this->yearsContributors);
+            krsort($yearsContributors);
         }
-    }
 
-    protected function computeRendering(): void
-    {
-        $this->loadContributors();
+        return $yearsContributors;
     }
 
     protected function getTemplate(): string
@@ -118,7 +115,7 @@ class DonateController extends BaseController
     {
         return [
             // Sorted by year descending; only the 3 most recent years are detailed.
-            'years' => array_values($this->yearsContributors),
+            'years' => array_values($this->loadContributors()),
         ];
     }
 }

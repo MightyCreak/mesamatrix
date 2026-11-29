@@ -33,11 +33,19 @@ use SimpleXMLElement;
 
 class HomeController extends BaseController
 {
-    /** @var array<int, array{url: string, timestamp: int, subject: string}> */
-    private $commits = array();
-
-    /** @var ApiSubController[] */
-    private $apiControllers = array();
+    /**
+     * The APIs shown on the page, in order, and whether their leaderboard
+     * shows the API version supported by each driver.
+     *
+     * @var list<array{string, bool}>
+     */
+    private const array APIS = [
+        [Constants::VK_NAME, true],
+        [Constants::GL_NAME, true],
+        [Constants::GLES_NAME, true],
+        [Constants::GL_OR_ES_EXTRA_NAME, false],
+        [Constants::RUSTICL_OPENCL_NAME, true],
+    ];
 
     public function __construct(
         Config $config,
@@ -49,48 +57,10 @@ class HomeController extends BaseController
         parent::__construct($config, $logger, $paths, $twig);
 
         $this->setPage('Home');
-        $this->apiControllers[] = new ApiSubController(Constants::VK_NAME, true);
-        $this->apiControllers[] = new ApiSubController(Constants::GL_NAME, true);
-        $this->apiControllers[] = new ApiSubController(Constants::GLES_NAME, true);
-        $this->apiControllers[] = new ApiSubController(Constants::GL_OR_ES_EXTRA_NAME, false);
-        $this->apiControllers[] = new ApiSubController(Constants::RUSTICL_OPENCL_NAME, true);
 
         $this->addCssScript('css/jquery.tipsy.css');
 
         $this->addJsScript('js/jquery.tipsy.min.js');
-    }
-
-    protected function computeRendering(): void
-    {
-        if (!$this->featuresXml->exists()) {
-            // Not generated yet (e.g. `parse` never ran): render the page without data.
-            $this->logger->critical("The file doesn't exist: \"{$this->featuresXml->getFilepath()}\"");
-            return;
-        }
-
-        $xml = $this->featuresXml->load();
-
-        $this->createCommitsModel($xml);
-
-        foreach ($this->apiControllers as $apiController) {
-            $apiController->prepare($xml);
-        }
-    }
-
-    private function createCommitsModel(SimpleXMLElement $xml): void
-    {
-        $this->commits = array();
-
-        $numCommits = $this->config->getValue('info', 'commitlog_length', 10);
-        $numCommits = min($numCommits, $xml->commits->commit->count());
-        for ($i = 0; $i < $numCommits; ++$i) {
-            $xmlCommit = $xml->commits->commit[$i];
-            $this->commits[] = array(
-                'url' => $this->config->getValue('git', 'mesa_commit_url') . $xmlCommit['hash'],
-                'timestamp' => (int) $xmlCommit['timestamp'],
-                'subject' => (string) $xmlCommit['subject']
-            );
-        }
     }
 
     protected function getTemplate(): string
@@ -100,19 +70,53 @@ class HomeController extends BaseController
 
     protected function getContext(): array
     {
-        $apis = [];
-        foreach ($this->apiControllers as $apiController) {
+        $context = [
+            'mesa_web' => $this->config->getValue('git', 'mesa_web'),
+            'mesa_branch' => $this->config->getValue('git', 'branch'),
+            'commits' => [],
+            'apis' => [],
+        ];
+
+        if (!$this->featuresXml->exists()) {
+            // Not generated yet (e.g. `parse` never ran): render the page without data.
+            $this->logger->critical("The file doesn't exist: \"{$this->featuresXml->getFilepath()}\"");
+            return $context;
+        }
+
+        $xml = $this->featuresXml->load();
+
+        $context['commits'] = $this->createCommitsModel($xml);
+
+        foreach (self::APIS as [$apiName, $showLbVersion]) {
+            $apiController = new ApiSubController($apiName, $showLbVersion);
+            $apiController->prepare($xml);
             $api = $apiController->getViewModel();
             if ($api !== null) {
-                $apis[] = $api;
+                $context['apis'][] = $api;
             }
         }
 
-        return [
-            'mesa_web' => $this->config->getValue('git', 'mesa_web'),
-            'mesa_branch' => $this->config->getValue('git', 'branch'),
-            'commits' => $this->commits,
-            'apis' => $apis,
-        ];
+        return $context;
+    }
+
+    /**
+     * @return list<array{url: string, timestamp: int, subject: string}>
+     */
+    private function createCommitsModel(SimpleXMLElement $xml): array
+    {
+        $commits = [];
+
+        $numCommits = $this->config->getValue('info', 'commitlog_length', 10);
+        $numCommits = min($numCommits, $xml->commits->commit->count());
+        for ($i = 0; $i < $numCommits; ++$i) {
+            $xmlCommit = $xml->commits->commit[$i];
+            $commits[] = array(
+                'url' => $this->config->getValue('git', 'mesa_commit_url') . $xmlCommit['hash'],
+                'timestamp' => (int) $xmlCommit['timestamp'],
+                'subject' => (string) $xmlCommit['subject']
+            );
+        }
+
+        return $commits;
     }
 }

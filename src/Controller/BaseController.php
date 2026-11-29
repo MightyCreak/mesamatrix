@@ -100,19 +100,10 @@ abstract class BaseController
      */
     final public function render(): string
     {
-        $this->computeRendering();
-
         return $this->twig->render($this->getTemplate(), array_merge(
             $this->getBaseContext(),
             $this->getContext()
         ));
-    }
-
-    /**
-     * Compute the data needed for rendering.
-     */
-    protected function computeRendering(): void
-    {
     }
 
     /**
@@ -122,6 +113,9 @@ abstract class BaseController
 
     /**
      * Get the variables specific to the page template.
+     *
+     * This is where pages load their data. It's called on every render(), so
+     * it must not keep state between calls.
      *
      * @return array<string, mixed>
      */

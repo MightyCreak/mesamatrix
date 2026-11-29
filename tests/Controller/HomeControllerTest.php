@@ -93,6 +93,14 @@ final class HomeControllerTest extends TestCase
         return \Dom\HTMLDocument::createFromString($this->createController()->render(), LIBXML_NOERROR);
     }
 
+    public function testRenderingTwiceGivesTheSamePage(): void
+    {
+        copy(dirname(__DIR__) . '/resources/features/hostile.xml', $this->tmpFile);
+        $controller = $this->createController();
+
+        $this->assertSame($controller->render(), $controller->render());
+    }
+
     public function testEscapesCommitSubject(): void
     {
         $doc = $this->renderHostileFixture();
