@@ -18,6 +18,7 @@ number in `config/config.default.php`.
 
 ### Changed
 
+- **Breaking:** minimum PHP version is now 8.4.
 - The pages are rendered from Twig templates (new `templates/` directory).
 - `mesamatrixctl` only prints warnings and errors by default: use `-v`, `-vv`
   or `-vvv` for more output, or `-q` to silence it. The `log_level` setting
@@ -26,7 +27,6 @@ number in `config/config.default.php`.
   request instead of six times, and the matrices and leaderboards no longer
   run one XPath query per extension and driver.
 - The `mesamatrixctl` documentation moved to `docs/README.md`.
-- Minimum PHP version is now 8.4.
 
 ### Removed
 
