@@ -23,6 +23,9 @@ Mesamatrix is available under the AGPLv3, a copy of which is available in the
 * [Fork me on GitHub](https://simonwhitaker.github.io/github-fork-ribbon-css/)
   is available under the MIT License.
 
+The PHP dependencies are installed by [Composer](https://getcomposer.org/), and
+each of them comes with its own license in the `vendor/` directory.
+
 ### Media files
 
 The Mesamatrix banner image was created by Robin McCorkell, and is licensed
