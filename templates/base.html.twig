@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="description" content="{{ project_description }}"/>
+
+        <title>{{ project_title }}</title>
+
+        <meta property="og:title" content="Mesamatrix: {{ project_title }}" />
+        <meta property="og:type" content="website" />
+        <meta property="og:image" content="//mesamatrix.net/images/mesamatrix-logo.png" />
+
+        <link rel="icon" href="images/gears.png" type="image/png" />
+        <link rel="alternate" type="application/rss+xml" title="rss feed" href="rss.php" />
+{% for script in css_scripts %}
+        <link href="{{ script }}" rel="stylesheet" type="text/css" media="all" />
+{% endfor %}
+{% for script in js_scripts %}
+        <script src="{{ script }}"></script>
+{% endfor %}
+    </head>
+    <body>
+        <header>
+            <a href="."><img src="images/banner.svg" class="banner" alt="Mesamatrix banner" /></a>
+{% if show_menu %}
+            <div class="menu">
+                <ul class="menu-list">
+{% for page in menu_pages %}
+                    <li{% if page.selected %} class="menu-selected"{% endif %}><a href="{{ page.link }}">{{ page.name }}</a></li>
+{% endfor %}
+                    <li><a href="rss.php" class="rss"><img class="rss" src="images/feed.svg" alt="RSS feed" /></a></li>
+                </ul>
+            </div>
+{% endif %}
+<!-- Matomo -->
+<script>
+  var _paq = window._paq = window._paq || [];
+  /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="https://matomo.foolstep.com/";
+    _paq.push(['setTrackerUrl', u+'matomo.php']);
+    _paq.push(['setSiteId', '1']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.type='text/javascript'; g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
+  })();
+</script>
+<!-- End Matomo Code -->
+        </header>
+        <main>
+{% block content %}{% endblock %}
+        </main>
+        <footer>
+            <a class="github-fork-ribbon" href="{{ project_url }}" data-ribbon="Fork me on GitHub" title="Fork me on GitHub">Fork me on GitHub</a>
+            <div class="theme-switch-wrapper">
+                <label class="theme-switch" for="checkbox">
+                    <input type="checkbox" id="checkbox" />
+                    <div class="slider round"></div>
+                </label>
+            </div>
+        </footer>
+    </body>
+</html>

@@ -27,5 +27,5 @@ use Mesamatrix\Kernel;
 /** @var Kernel $kernel */
 $kernel = require __DIR__ . '/../src/bootstrap.php';
 
-$controller = new AboutController($kernel->config, $kernel->logger, $kernel->paths);
-$controller->writeHtml();
+$controller = new AboutController($kernel->config, $kernel->logger, $kernel->paths, $kernel->twig);
+echo $controller->render();

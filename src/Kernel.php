@@ -28,7 +28,9 @@ use Monolog\Logger;
 use Monolog\ErrorHandler;
 use Monolog\Handler\ErrorLogHandler;
 use Monolog\Handler\StreamHandler;
+use Mesamatrix\View\TwigFactory;
 use RuntimeException;
+use Twig\Environment;
 
 /**
  * Application services, created once at startup.
@@ -43,6 +45,7 @@ final readonly class Kernel
         public Config $config,
         public Logger $logger,
         public Paths $paths,
+        public Environment $twig,
     ) {
     }
 
@@ -100,6 +103,8 @@ final readonly class Kernel
         $logger->debug('PHP error_reporting: 0x' . dechex((int) ini_get('error_reporting')));
         $logger->debug('PHP display_errors: ' . ini_get('display_errors'));
 
-        return new self($config, $logger, $paths);
+        $twig = TwigFactory::create($paths, $paths->private('cache/twig'));
+
+        return new self($config, $logger, $paths, $twig);
     }
 }

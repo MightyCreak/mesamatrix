@@ -26,6 +26,7 @@ namespace Mesamatrix\Tests\Controller;
 use Mesamatrix\Config;
 use Mesamatrix\Controller\HomeController;
 use Mesamatrix\Paths;
+use Mesamatrix\View\TwigFactory;
 use Mesamatrix\Xml\FeaturesXmlException;
 use Mesamatrix\Xml\FeaturesXmlLoader;
 use PHPUnit\Framework\TestCase;
@@ -51,10 +52,13 @@ final class HomeControllerTest extends TestCase
     {
         $root = dirname(__DIR__, 2);
 
+        $paths = new Paths($root);
+
         return new HomeController(
             new Config($root . '/tests/resources/config'),
             new NullLogger(),
-            new Paths($root),
+            $paths,
+            TwigFactory::create($paths, false),
             new FeaturesXmlLoader($this->tmpFile),
         );
     }
@@ -64,28 +68,21 @@ final class HomeControllerTest extends TestCase
         unlink($this->tmpFile);
         $controller = $this->createController();
 
-        ob_start();
-        $controller->writeHtml();
-        $html = (string) ob_get_clean();
+        $html = $controller->render();
 
         $this->assertStringContainsString('<h1>Last commits</h1>', $html);
         $this->assertStringContainsString('</html>', $html);
     }
 
-    public function testThrowsBeforeAnyOutputWhenXmlIsInvalid(): void
+    public function testThrowsWhenXmlIsInvalid(): void
     {
         file_put_contents($this->tmpFile, '<mesa>');
         $controller = $this->createController();
 
-        ob_start();
-        try {
-            $controller->writeHtml();
-            $this->fail('Expected a FeaturesXmlException.');
-        } catch (FeaturesXmlException) {
-            // Nothing must be sent, so that the error handler can still send an HTTP 500.
-            $this->assertSame('', ob_get_contents());
-        } finally {
-            ob_end_clean();
-        }
+        // render() returns the page instead of printing it, so nothing is sent
+        // before the exception and the error handler can still send an HTTP 500.
+        $this->expectException(FeaturesXmlException::class);
+
+        $controller->render();
     }
 }
