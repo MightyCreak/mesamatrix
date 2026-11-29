@@ -20,10 +20,8 @@ Mesamatrix is available under the AGPLv3, a copy of which is available in the
 * [jQuery](https://jquery.com/) is available under the MIT License.
 * [jQuery Tipsy](http://onehackoranother.com/projects/jquery/tipsy/) is
   available under the MIT License.
-* PSR Log is available under the MIT License.
 * [Fork me on GitHub](https://simonwhitaker.github.io/github-fork-ribbon-css/)
   is available under the MIT License.
-* [Symfony](https://symfony.com/) is available under the MIT License.
 
 ### Media files
 
