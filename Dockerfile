@@ -19,7 +19,6 @@ COPY \
     composer.lock \
     mesamatrixctl \
     ./
-RUN rm -f ./public/features.xml
 
 RUN composer install --no-dev
 

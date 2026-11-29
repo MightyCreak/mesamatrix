@@ -1,6 +1,5 @@
 # App files
 /config/config.php
-/public/features.xml
 /private/
 
 # Composer files

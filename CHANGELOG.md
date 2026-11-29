@@ -19,6 +19,12 @@ number in `config/config.default.php`.
 ### Changed
 
 - **Breaking:** minimum PHP version is now 8.4.
+- **Breaking:** `features.xml` is now generated in the private directory
+  instead of `public/`: it's the data the pages are built from, not a file for
+  the visitors, so it's no longer publicly downloadable. The
+  `info.xml_file` setting is now relative to `info.private_dir` (default:
+  `features.xml`). After upgrading, run `./mesamatrixctl parse -r` to generate
+  it, and delete the old `public/features.xml`.
 - The pages are rendered from Twig templates (new `templates/` directory).
 - `mesamatrixctl` only prints warnings and errors by default: use `-v`, `-vv`
   or `-vvv` for more output, or `-q` to silence it. The `log_level` setting
@@ -40,6 +46,9 @@ number in `config/config.default.php`.
   page with HTTP 200 (home page) or an empty feed being cached (RSS).
 - The path is now shown in the warning about a missing default config file.
 - The `config.php` example in `CONTRIBUTING.md`, which had no effect.
+- Docker: the home page no longer stays empty after rebuilding the image, until
+  the next change of Mesa's `features.txt`. `features.xml` is now kept in the
+  `private` volume.
 
 ### Security
 

@@ -406,7 +406,7 @@ class Parse extends Command
         $xmlCommits = $xml->addChild('commits');
         $this->generateCommitsLog($xmlCommits, $commits);
 
-        $xmlPath = $this->paths->path($this->config->getValue("info", "xml_file"));
+        $xmlPath = $this->paths->private($this->config->getValue("info", "xml_file", "features.xml"));
 
         $dom = dom_import_simplexml($xml)->ownerDocument;
         $dom->formatOutput = true;
