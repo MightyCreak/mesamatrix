@@ -85,4 +85,53 @@ final class HomeControllerTest extends TestCase
 
         $controller->render();
     }
+
+    private function renderHostileFixture(): \Dom\HTMLDocument
+    {
+        copy(dirname(__DIR__) . '/resources/features/hostile.xml', $this->tmpFile);
+
+        return \Dom\HTMLDocument::createFromString($this->createController()->render(), LIBXML_NOERROR);
+    }
+
+    public function testEscapesCommitSubject(): void
+    {
+        $doc = $this->renderHostileFixture();
+
+        $link = $doc->querySelector('table.commits tbody a');
+        $this->assertNotNull($link);
+        $this->assertSame('<script>alert(1)</script> & more', $link->textContent);
+        $this->assertNull($doc->querySelector('main script'));
+    }
+
+    public function testEscapesExtensionNameAndKeepsItsLink(): void
+    {
+        $doc = $this->renderHostileFixture();
+
+        $cell = $doc->querySelector('tr.extension td[id]');
+        $this->assertNotNull($cell);
+        // The markup in the name is shown as text, not interpreted.
+        $this->assertNull($cell->querySelector('b'));
+        $this->assertStringContainsString('<b>bold</b>', $cell->textContent);
+
+        // Both occurrences of the link text become links, with the href intact.
+        $links = $cell->querySelectorAll('a:not(.permalink)');
+        $this->assertCount(2, $links);
+        foreach ($links as $link) {
+            $this->assertSame('GL_ARB_foo', $link->textContent);
+            $this->assertSame('https://example.org/?a=1&b="2"', $link->getAttribute('href'));
+        }
+    }
+
+    public function testEscapesHintsInTitleAttributes(): void
+    {
+        $doc = $this->renderHostileFixture();
+
+        $tasks = $doc->querySelectorAll('tr.extension td.task');
+        $this->assertCount(2, $tasks);
+        // mesa, then radeonsi.
+        $this->assertSame('mesa "hint" <i>', $tasks[0]->getAttribute('title'));
+        $this->assertSame('" onmouseover="alert(1)', $tasks[1]->getAttribute('title'));
+        $this->assertFalse($tasks[1]->hasAttribute('onmouseover'));
+        $this->assertNull($doc->querySelector('[onmouseover]'));
+    }
 }
