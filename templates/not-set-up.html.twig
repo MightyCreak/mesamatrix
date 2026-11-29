@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+    <h1>Mesamatrix is not set up yet</h1>
+    <p>
+        The Mesa drivers data hasn't been generated yet. Please come back in a
+        few minutes.
+    </p>
+    <h2>For the administrator</h2>
+    <p>Initialize Mesamatrix by cloning the Mesa repository and parsing its history:</p>
+    <pre><code>./mesamatrixctl setup -vv
+./mesamatrixctl parse -vv</code></pre>
+    <p>
+        Then schedule <code>scripts/cron.sh</code> to keep the data up to date. See the
+        <a href="{{ project_url }}/blob/main/docs/README.md">documentation</a> for
+        more details.
+    </p>
+{% endblock %}

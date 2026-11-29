@@ -49,6 +49,22 @@ class RssController
 
     public function run(): void
     {
+        if (!$this->featuresXml->exists()) {
+            // features.xml hasn't been generated yet: Mesamatrix isn't set up.
+            $this->logger->warning(
+                'Mesamatrix is not set up yet: "' . $this->featuresXml->getFilepath() . '" doesn\'t exist.'
+            );
+            $this->send(new HttpResponse(
+                "Mesamatrix is not set up yet, please come back in a few minutes.\n",
+                HttpResponse::HTTP_SERVICE_UNAVAILABLE,
+                [
+                    'Content-Type' => 'text/plain; charset=UTF-8',
+                    'Retry-After' => (string) NotSetUpController::RETRY_AFTER,
+                ]
+            ));
+            return;
+        }
+
         $featuresXmlFilepath = $this->featuresXml->getFilepath();
         $rssFilepath = $this->paths->private('rss.xml');
 
@@ -73,13 +89,15 @@ class RssController
             $rssContents = file_get_contents($rssFilepath);
         }
 
-        // Send response.
-        $response = new HttpResponse(
+        $this->send(new HttpResponse(
             $rssContents,
             HttpResponse::HTTP_OK,
             ['Content-Type' => 'text/xml']
-        );
+        ));
+    }
 
+    private function send(HttpResponse $response): void
+    {
         $response->prepare($this->request);
         $response->send();
     }

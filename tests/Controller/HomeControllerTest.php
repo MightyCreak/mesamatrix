@@ -63,15 +63,15 @@ final class HomeControllerTest extends TestCase
         );
     }
 
-    public function testRendersPageWithoutDataWhenXmlIsMissing(): void
+    public function testThrowsWhenXmlIsMissing(): void
     {
         unlink($this->tmpFile);
         $controller = $this->createController();
 
-        $html = $controller->render();
+        // public/index.php shows the NotSetUpController page in this case.
+        $this->expectException(FeaturesXmlException::class);
 
-        $this->assertStringContainsString('<h1>Last commits</h1>', $html);
-        $this->assertStringContainsString('</html>', $html);
+        $controller->render();
     }
 
     public function testThrowsWhenXmlIsInvalid(): void

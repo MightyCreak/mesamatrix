@@ -12,6 +12,10 @@ number in `config/config.default.php`.
 
 ### Added
 
+- A page explaining that Mesamatrix is not set up yet, with the commands to
+  run, while `features.xml` hasn't been generated. It's sent with HTTP 503 and
+  a `Retry-After` header, and the RSS feed returns the same status. Before,
+  the home page was shown without any data.
 - `mesamatrixctl` sends a `Mesamatrix-LinkChecker` user agent when checking
   extension URLs, with a page explaining what the bot is.
 - PHPStan static analysis, also run in the CI.
