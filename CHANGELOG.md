@@ -22,13 +22,14 @@ number in `config/config.default.php`.
 
 ### Changed
 
-- **Breaking:** minimum PHP version is now 8.4.
+- **Breaking:** minimum PHP version is now 8.4.1.
 - **Breaking:** `features.xml` is now generated in the private directory
   instead of `public/`: it's the data the pages are built from, not a file for
   the visitors, so it's no longer publicly downloadable. The
   `info.xml_file` setting is now relative to `info.private_dir` (default:
   `features.xml`). After upgrading, run `./mesamatrixctl parse -r` to generate
   it, and delete the old `public/features.xml`.
+- Updated the Symfony components to version 8.
 - The pages are rendered from Twig templates (new `templates/` directory).
 - `mesamatrixctl` only prints warnings and errors by default: use `-v`, `-vv`
   or `-vvv` for more output, or `-q` to silence it. The `log_level` setting

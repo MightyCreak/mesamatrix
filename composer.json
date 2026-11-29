@@ -14,7 +14,7 @@
 
     "config": {
         "platform": {
-            "php": "8.4"
+            "php": "8.4.1"
         }
     },
 
@@ -22,12 +22,11 @@
         "monolog/monolog": "^3",
         "psr/log": "^3",
         "suin/php-rss-writer": "^1",
-        "symfony/console": "^7",
-        "symfony/error-handler": "^7",
-        "symfony/http-foundation": "^7",
-        "symfony/http-kernel": "^7",
-        "symfony/monolog-bridge": "^7",
-        "symfony/process": "^7",
+        "symfony/console": "^8",
+        "symfony/event-dispatcher": "^8",
+        "symfony/http-foundation": "^8",
+        "symfony/monolog-bridge": "^8",
+        "symfony/process": "^8",
         "twig/twig": "^3"
     },
 
