@@ -28,20 +28,22 @@ use Mesamatrix\Paths;
 use Mesamatrix\Xml\FeaturesXmlLoader;
 use Psr\Log\LoggerInterface;
 use SimpleXMLElement;
-use Suin\RSSWriter\Feed as RSSFeed;
-use Suin\RSSWriter\Channel as RSSChannel;
-use Suin\RSSWriter\Item as RSSItem;
 use Symfony\Component\HttpFoundation\Request as HttpRequest;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use Twig\Environment;
 
 class RssController
 {
+    /** How far back the feed goes, from the latest commit, in seconds. */
+    private const int MAX_AGE = 60 * 60 * 24 * 90;
+
     private readonly HttpRequest $request;
 
     public function __construct(
         private readonly Config $config,
         private readonly LoggerInterface $logger,
         private readonly Paths $paths,
+        private readonly Environment $twig,
         private readonly FeaturesXmlLoader $featuresXml,
     ) {
         $this->request = HttpRequest::createFromGlobals();
@@ -117,44 +119,43 @@ class RssController
 
     private function generateRss(SimpleXMLElement $xml): string
     {
-        // Get the time of the last commit and subtract 90 days.
-        $minTime = 0;
-        foreach ($xml->commits->commit as $commit) {
-            $minTime = max($minTime, (int)$commit["timestamp"]);
-        }
-        $minTime = $minTime - (60 * 60 * 24 * 90);
+        return $this->twig->render('rss.xml.twig', $this->getRssContext($xml));
+    }
 
-        // prepare RSS
-        $rss = new RSSFeed();
-
+    /**
+     * @return array<string, mixed>
+     */
+    private function getRssContext(SimpleXMLElement $xml): array
+    {
         $baseUrl = $this->request->getSchemeAndHttpHost()
             . $this->request->getBasePath();
 
-        $channel = new RSSChannel();
-        $channel
-            ->title($this->config->getValue("info", "title"))
-            ->description($this->config->getValue("info", "description"))
-            ->url($baseUrl)
-            ->appendTo($rss);
-
+        $latestTime = 0;
         foreach ($xml->commits->commit as $commit) {
-            if ((int)$commit["timestamp"] < $minTime) {
+            $latestTime = max($latestTime, (int) $commit['timestamp']);
+        }
+        $minTime = $latestTime - self::MAX_AGE;
+
+        $items = [];
+        foreach ($xml->commits->commit as $commit) {
+            $timestamp = (int) $commit['timestamp'];
+            if ($timestamp < $minTime) {
                 continue;
             }
 
-            $commitUrl = $baseUrl . '?commit=' . $commit["hash"];
-
-            $item = new RSSItem();
-            $item
-                ->title((string)$commit["subject"])
-                ->description((string)$commit)
-                ->url($commitUrl)
-                ->pubDate((int)$commit["timestamp"])
-                ->guid($commitUrl)
-                ->preferCdata(true)
-                ->appendTo($channel);
+            $items[] = [
+                'title' => (string) $commit['subject'],
+                'link' => $baseUrl . '?commit=' . $commit['hash'],
+                'description' => (string) $commit,
+                'timestamp' => $timestamp,
+            ];
         }
 
-        return $rss->render();
+        return [
+            'title' => $this->config->getValue('info', 'title'),
+            'description' => $this->config->getValue('info', 'description'),
+            'link' => $baseUrl,
+            'items' => $items,
+        ];
     }
 }

@@ -49,6 +49,9 @@ number in `config/config.default.php`.
 - The color of the "Translation" vendor.
 - An invalid `features.xml` now returns an HTTP 500 error, instead of a blank
   page with HTTP 200 (home page) or an empty feed being cached (RSS).
+- The RSS feed is no longer invalid when the `log_level` is `Debug`: a PHP
+  deprecation warning from the RSS library was printed before it. The feed is
+  now rendered from a Twig template.
 - The path is now shown in the warning about a missing default config file.
 - The `config.php` example in `CONTRIBUTING.md`, which had no effect.
 - Docker: the home page no longer stays empty after rebuilding the image, until
