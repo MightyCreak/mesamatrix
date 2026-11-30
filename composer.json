@@ -21,7 +21,6 @@
     "require": {
         "monolog/monolog": "^3",
         "psr/log": "^3",
-        "suin/php-rss-writer": "^1",
         "symfony/console": "^8",
         "symfony/event-dispatcher": "^8",
         "symfony/http-foundation": "^8",

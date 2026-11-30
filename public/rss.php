@@ -31,5 +31,5 @@ $kernel = require __DIR__ . '/../src/bootstrap.php';
 
 $featuresXml = new FeaturesXmlLoader($kernel->paths->private($kernel->config->getValue('info', 'xml_file', 'features.xml')));
 
-$controller = new RssController($kernel->config, $kernel->logger, $kernel->paths, $featuresXml);
+$controller = new RssController($kernel->config, $kernel->logger, $kernel->paths, $kernel->twig, $featuresXml);
 $controller->run();

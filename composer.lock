@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "aa18ef9b4c68733a1bfe338003952642",
+    "content-hash": "841d63e3d205fdd757d1f0f234a75e91",
     "packages": [
         {
             "name": "monolog/monolog",
@@ -267,60 +267,6 @@
             },
             "time": "2024-09-11T13:17:53+00:00",
             "published-time": "2024-09-11T13:21:14+00:00"
-        },
-        {
-            "name": "suin/php-rss-writer",
-            "version": "1.6.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/suin/php-rss-writer.git",
-                "reference": "78f45e44a2a7cb0d82e4b9efb6f7b7a075b9051c"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/suin/php-rss-writer/zipball/78f45e44a2a7cb0d82e4b9efb6f7b7a075b9051c",
-                "reference": "78f45e44a2a7cb0d82e4b9efb6f7b7a075b9051c",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=5.4.0"
-            },
-            "require-dev": {
-                "eher/phpunit": ">=1.6",
-                "mockery/mockery": ">=0.7.2",
-                "suin/xoopsunit": ">=1.2"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-0": {
-                    "Suin\\RSSWriter": "src"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "suin",
-                    "email": "suinyeze@gmail.com"
-                }
-            ],
-            "description": "Yet another simple RSS writer library for PHP 5.4 or later.",
-            "homepage": "https://github.com/suin/php-rss-writer",
-            "keywords": [
-                "feed",
-                "generator",
-                "php",
-                "rss",
-                "writer"
-            ],
-            "support": {
-                "issues": "https://github.com/suin/php-rss-writer/issues",
-                "source": "https://github.com/suin/php-rss-writer/tree/master"
-            },
-            "time": "2017-07-13T10:47:50+00:00",
-            "published-time": "2017-07-15T12:19:17+00:00"
         },
         {
             "name": "symfony/console",
