@@ -12,10 +12,14 @@ number in `config/config.default.php`.
 
 ### Added
 
+- `mesamatrixctl build` command, which generates the website in `public/`.
+  `parse` runs it at the end of each run, so it's only needed after changing
+  the configuration or the templates.
+- `info.site_url` setting (default: `https://mesamatrix.net/`): the public URL
+  of the website, used for the links in the RSS feed.
 - A page explaining that Mesamatrix is not set up yet, with the commands to
-  run, while `features.xml` hasn't been generated. It's sent with HTTP 503 and
-  a `Retry-After` header, and the RSS feed returns the same status. Before,
-  the home page was shown without any data.
+  run, while `features.xml` hasn't been generated (there is no RSS feed until
+  then). Before, the home page was shown without any data.
 - `mesamatrixctl` sends a `Mesamatrix-LinkChecker` user agent when checking
   extension URLs, with a page explaining what the bot is.
 - PHPStan static analysis, also run in the CI.
@@ -29,13 +33,23 @@ number in `config/config.default.php`.
   `info.xml_file` setting is now relative to `info.private_dir` (default:
   `features.xml`). After upgrading, run `./mesamatrixctl parse -r` to generate
   it, and delete the old `public/features.xml`.
+- **Breaking:** the website is now static: `parse` generates `index.html`,
+  `about.html`, `donate.html`, `bot.html` and `rss.xml` in `public/`, instead
+  of rendering the pages on every visit, so they load much faster. The old
+  `rss.php` and `bot.php` URLs redirect to `rss.xml` and `bot.html`;
+  `about.php` and `donate.php` are gone. After upgrading, set `info.site_url` if the website isn't
+  `https://mesamatrix.net/`, run `./mesamatrixctl build`, and delete
+  `private/rss.xml`, which is no longer used. The Docker image builds the
+  website when the container starts.
+- The links of the RSS feed now use `https`. As they also identify the items,
+  feed readers may show the latest items again, once.
 - Updated the Symfony components to version 8.
 - The pages are rendered from Twig templates (new `templates/` directory).
 - `mesamatrixctl` only prints warnings and errors by default: use `-v`, `-vv`
   or `-vvv` for more output, or `-q` to silence it. The `log_level` setting
   only applies to the log file.
-- The home page is faster to generate: `features.xml` is parsed once per
-  request instead of six times, and the matrices and leaderboards no longer
+- The home page is faster to generate: `features.xml` is parsed once instead
+  of six times, and the matrices and leaderboards no longer
   run one XPath query per extension and driver.
 - The `mesamatrixctl` documentation moved to `docs/README.md`.
 
@@ -47,8 +61,8 @@ number in `config/config.default.php`.
 
 - Parsing of the `GL_ARB_multi_draw_indirect` support.
 - The color of the "Translation" vendor.
-- An invalid `features.xml` now returns an HTTP 500 error, instead of a blank
-  page with HTTP 200 (home page) or an empty feed being cached (RSS).
+- An invalid `features.xml` no longer gives a blank home page or an empty RSS
+  feed: the build fails, and the website keeps its previous version.
 - The RSS feed is no longer invalid when the `log_level` is `Debug`: a PHP
   deprecation warning from the RSS library was printed before it. The feed is
   now rendered from a Twig template.

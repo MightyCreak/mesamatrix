@@ -30,7 +30,7 @@ class UrlCache
 {
     private const int EXPIRATION_DELAY = 7776000; // 90 * 24 * 60 * 60 = 90 days.
     private const string RE_VALID_HTTP_RESPONSE = '#^HTTP/\d+\.\d+\s+(\d+)#';
-    private const string USER_AGENT = 'Mesamatrix-LinkChecker/1.0 (+https://mesamatrix.net/bot.php)';
+    private const string USER_AGENT = 'Mesamatrix-LinkChecker/1.0 (+https://mesamatrix.net/bot.html)';
 
     private int $instanceTime;
 

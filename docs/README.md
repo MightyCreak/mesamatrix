@@ -5,6 +5,7 @@
   * [`setup` command](#setup-command)
   * [`fetch` command](#fetch-command)
   * [`parse` command](#parse-command)
+  * [`build` command](#build-command)
 * [Deploy using Docker Compose](#deploy-using-docker-compose)
   * [Run the image](#run-the-image)
   * [Initialize Mesamatrix](#initialize-mesamatrix)
@@ -40,12 +41,42 @@ always be up to date.
 
 ### `parse` command
 
-Parses the latest commits and generates the XML used by the website.
+Parses the latest commits, generates the XML used by the website, then builds
+the website (see the [`build` command](#build-command)).
 
 Options:
 
 * `-f`/`--force`: Force to parse all the commits again
 * `-r`/`--regenerate-xml`: Regenerate the XML based on the already parsed commits
+
+### `build` command
+
+Generates the website as static files in `public/`: the HTML pages
+(`index.html`, `about.html`, `donate.html` and `bot.html`) and the RSS feed
+(`rss.xml`). Only the files whose content changed are rewritten.
+
+The `parse` command already runs it: you only need it after changing the
+configuration or the templates. Until `features.xml` has been generated,
+`index.html` explains how to set Mesamatrix up, and there is no RSS feed.
+
+The links in the RSS feed use the `site_url` setting (`https://mesamatrix.net/`
+by default), so set it in `config/config.php` if your website has another URL:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+return [
+    "info" => [
+        "site_url" => "https://example.org/mesamatrix/",
+    ],
+];
+```
+
+The web server only needs to serve the static files in `public/`. The only PHP
+files left there redirect old URLs that other websites and feed readers still
+use: `rss.php` (to `rss.xml`) and `bot.php` (to `bot.html`).
 
 ## Deploy using Docker Compose
 
@@ -62,7 +93,8 @@ and run it in the background (`-d`) using [`compose.yaml`](/compose.yaml).
 
 The `compose.yaml` file exposes the internal port 80 to the port 5000 (`ports:`),
 create a `data` volume and mount it to the `private` directory (`volumes:`),
-and ensure it will always restart in case of failure or reboot (`restart:`):
+and ensure it will always restart in case of failure or reboot (`restart:`).
+The container builds the website when it starts:
 
 ```sh
 docker compose up -d --build

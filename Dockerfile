@@ -51,3 +51,8 @@ COPY --from=build /app/ /var/www/html/
 # scripts can write in it.
 RUN mkdir /var/www/html/private && \
     chown www-data:www-data /var/www/html/private/
+
+# Build the website when the container starts (the public/ directory isn't a
+# volume: it's lost when the image is rebuilt), then start Apache. Without data
+# yet, `build` generates a page explaining how to set Mesamatrix up.
+CMD ["sh", "-c", "./mesamatrixctl build; exec apache2-foreground"]

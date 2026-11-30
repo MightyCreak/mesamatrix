@@ -21,11 +21,6 @@ declare(strict_types=1);
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-use Mesamatrix\Controller\BotController;
-use Mesamatrix\Kernel;
-
-/** @var Kernel $kernel */
-$kernel = require __DIR__ . '/../src/bootstrap.php';
-
-$controller = new BotController($kernel->config, $kernel->logger, $kernel->paths, $kernel->twig);
-echo $controller->render();
+// The website is now generated as static files (see `mesamatrixctl build`):
+// keep the old URL working.
+header('Location: bot.html', true, 301);

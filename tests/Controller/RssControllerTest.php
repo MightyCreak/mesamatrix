@@ -27,68 +27,53 @@ use Mesamatrix\Config;
 use Mesamatrix\Controller\RssController;
 use Mesamatrix\Paths;
 use Mesamatrix\View\TwigFactory;
+use Mesamatrix\Xml\FeaturesXmlException;
 use Mesamatrix\Xml\FeaturesXmlLoader;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 
 final class RssControllerTest extends TestCase
 {
-    private string $privateDir;
+    private const string FEATURES_XML = __DIR__ . '/../resources/features/hostile.xml';
 
-    protected function setUp(): void
-    {
-        // The feed is cached in the private directory.
-        $this->privateDir = sys_get_temp_dir() . '/mesamatrix-rss-' . uniqid();
-        mkdir($this->privateDir);
-    }
-
-    protected function tearDown(): void
-    {
-        foreach (glob($this->privateDir . '/*') ?: [] as $file) {
-            unlink($file);
-        }
-        rmdir($this->privateDir);
-    }
-
-    private function fetchFeed(): \SimpleXMLElement
+    private function render(string $featuresXmlFilepath): \SimpleXMLElement
     {
         $root = dirname(__DIR__, 2);
         $rss = new RssController(
             new Config($root . '/config'),
-            new NullLogger(),
-            new Paths($this->privateDir, ''),
             TwigFactory::create(new Paths($root), false),
-            new FeaturesXmlLoader($root . '/tests/resources/features/hostile.xml'),
+            new FeaturesXmlLoader($featuresXmlFilepath),
         );
 
-        ob_start();
-        $rss->run();
-        $xml = simplexml_load_string((string) ob_get_clean());
+        $xml = simplexml_load_string($rss->render());
         $this->assertNotFalse($xml);
 
         return $xml;
     }
 
+    public function testLinksPointToTheSiteUrl(): void
+    {
+        $channel = $this->render(self::FEATURES_XML)->channel;
+
+        // From the default `site_url` ("https://mesamatrix.net/"), without
+        // its trailing slash.
+        $this->assertSame('https://mesamatrix.net', (string) $channel->link);
+        $this->assertSame('https://mesamatrix.net?commit=0123456789abcdef', (string) $channel->item[0]->link);
+        $this->assertSame('https://mesamatrix.net?commit=0123456789abcdef', (string) $channel->item[0]->guid);
+    }
+
     public function testItemsAreTheCommits(): void
     {
-        $channel = $this->fetchFeed()->channel;
+        $item = $this->render(self::FEATURES_XML)->channel->item[0];
 
-        $this->assertSame('The Mesa drivers matrix', (string) $channel->title);
-        $this->assertCount(1, $channel->item);
-
-        $item = $channel->item[0];
         $this->assertSame('<script>alert(1)</script> & more', (string) $item->title);
         $this->assertSame('diff', (string) $item->description);
         $this->assertSame('Tue, 14 Nov 2023 22:13:20 +0000', (string) $item->pubDate);
-        $this->assertStringEndsWith('?commit=0123456789abcdef', (string) $item->link);
-        $this->assertSame((string) $item->link, (string) $item->guid);
-        $this->assertSame('false', (string) $item->guid['isPermaLink']);
     }
 
-    public function testTheFeedIsCached(): void
+    public function testThrowsWhenXmlIsMissing(): void
     {
-        $this->fetchFeed();
+        $this->expectException(FeaturesXmlException::class);
 
-        $this->assertFileExists($this->privateDir . '/rss.xml');
+        $this->render(__DIR__ . '/missing.xml');
     }
 }

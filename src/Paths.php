@@ -60,6 +60,15 @@ final readonly class Paths
     }
 
     /**
+     * Get the web root (where the static website is generated), or a path
+     * inside it.
+     */
+    public function public(string $relativePath = ''): string
+    {
+        return self::join($this->path('public'), $relativePath);
+    }
+
+    /**
      * Get the Mesa git directory.
      *
      * @param string $mesaDir The git directory name, relative to the private directory.
