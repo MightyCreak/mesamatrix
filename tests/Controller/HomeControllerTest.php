@@ -68,7 +68,7 @@ final class HomeControllerTest extends TestCase
         unlink($this->tmpFile);
         $controller = $this->createController();
 
-        // public/index.php shows the NotSetUpController page in this case.
+        // The site builder renders the NotSetUpController page in this case.
         $this->expectException(FeaturesXmlException::class);
 
         $controller->render();

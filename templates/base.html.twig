@@ -11,7 +11,7 @@
         <meta property="og:image" content="//mesamatrix.net/images/mesamatrix-logo.png" />
 
         <link rel="icon" href="images/gears.png" type="image/png" />
-        <link rel="alternate" type="application/rss+xml" title="rss feed" href="rss.php" />
+        <link rel="alternate" type="application/rss+xml" title="rss feed" href="rss.xml" />
 {% for script in css_scripts %}
         <link href="{{ script }}" rel="stylesheet" type="text/css" media="all" />
 {% endfor %}
@@ -28,7 +28,7 @@
 {% for page in menu_pages %}
                     <li{% if page.selected %} class="menu-selected"{% endif %}><a href="{{ page.link }}">{{ page.name }}</a></li>
 {% endfor %}
-                    <li><a href="rss.php" class="rss"><img class="rss" src="images/feed.svg" alt="RSS feed" /></a></li>
+                    <li><a href="rss.xml" class="rss"><img class="rss" src="images/feed.svg" alt="RSS feed" /></a></li>
                 </ul>
             </div>
 {% endif %}

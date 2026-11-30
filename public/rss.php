@@ -22,14 +22,6 @@ declare(strict_types=1);
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-use Mesamatrix\Controller\RssController;
-use Mesamatrix\Kernel;
-use Mesamatrix\Xml\FeaturesXmlLoader;
-
-/** @var Kernel $kernel */
-$kernel = require __DIR__ . '/../src/bootstrap.php';
-
-$featuresXml = new FeaturesXmlLoader($kernel->paths->private($kernel->config->getValue('info', 'xml_file', 'features.xml')));
-
-$controller = new RssController($kernel->config, $kernel->logger, $kernel->paths, $kernel->twig, $featuresXml);
-$controller->run();
+// The website is now generated as static files (see `mesamatrixctl build`):
+// keep the old URL working.
+header('Location: rss.xml', true, 301);

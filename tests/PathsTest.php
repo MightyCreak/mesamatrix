@@ -52,6 +52,14 @@ final class PathsTest extends TestCase
         $this->assertSame('/srv/mesamatrix' . self::SEP . 'data' . self::SEP . 'rss.xml', $paths->private('rss.xml'));
     }
 
+    public function testPublicDirIsRelativeToRoot(): void
+    {
+        $paths = new Paths('/srv/mesamatrix', 'data');
+
+        $this->assertSame('/srv/mesamatrix' . self::SEP . 'public', $paths->public());
+        $this->assertSame('/srv/mesamatrix' . self::SEP . 'public' . self::SEP . 'rss.xml', $paths->public('rss.xml'));
+    }
+
     public function testGitDirIsInPrivateDir(): void
     {
         $paths = new Paths('/srv/mesamatrix', 'data');

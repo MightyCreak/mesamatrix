@@ -25,4 +25,4 @@ use Mesamatrix\Kernel;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
-return Kernel::boot(dirname(__DIR__), PHP_SAPI === 'cli' ? 'cli' : 'web');
+return Kernel::boot(dirname(__DIR__), 'cli');
