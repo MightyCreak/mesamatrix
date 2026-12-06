@@ -14,9 +14,9 @@ RUN apk add --no-cache composer
 
 WORKDIR /app
 
-RUN mkdir config public src templates vendor
+RUN mkdir assets config src templates vendor
+COPY assets ./assets/
 COPY config ./config/
-COPY public ./public/
 COPY scripts ./scripts/
 COPY src ./src/
 COPY templates ./templates/

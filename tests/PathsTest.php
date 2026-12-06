@@ -52,6 +52,14 @@ final class PathsTest extends TestCase
         $this->assertSame('/srv/mesamatrix' . self::SEP . 'data' . self::SEP . 'rss.xml', $paths->private('rss.xml'));
     }
 
+    public function testAssetsDirIsRelativeToRoot(): void
+    {
+        $paths = new Paths('/srv/mesamatrix', 'data');
+
+        $this->assertSame('/srv/mesamatrix' . self::SEP . 'assets', $paths->assets());
+        $this->assertSame('/srv/mesamatrix' . self::SEP . 'assets' . self::SEP . 'css', $paths->assets('css'));
+    }
+
     public function testSiteDirIsRelativeToRoot(): void
     {
         $paths = new Paths('/srv/mesamatrix', 'data');

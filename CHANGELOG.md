@@ -41,9 +41,10 @@ number in `config/config.default.php`.
   (`index.html`, `about.html`, `donate.html`, `bot.html`, `rss.xml` and the
   assets) in the new `site/` directory, instead of rendering the pages on every
   visit, so they load much faster. The web server must now serve `site/`, and
-  doesn't need PHP anymore. The `.php` pages are gone. After upgrading, run
-  `./mesamatrixctl build`, and delete `private/rss.xml`, which is no longer
-  used.
+  doesn't need PHP anymore. The `public/` directory is replaced by `assets/`,
+  which only holds the CSS, JavaScript and images. The `.php` pages are gone.
+  After upgrading, run `./mesamatrixctl build`, and delete `private/rss.xml`,
+  which is no longer used.
 - **Breaking:** the Docker Compose setup updates the data by itself: the new
   `app` container runs `scripts/cron.sh` every 15 minutes. After upgrading,
   remove the cron job calling this script from your server.

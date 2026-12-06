@@ -42,7 +42,7 @@ $builder = new StaticSiteBuilder(
     $kernel->paths,
     $kernel->twig,
     new FeaturesXmlLoader($kernel->paths->private($config->getValue('info', 'xml_file', 'features.xml'))),
-    $kernel->paths->path('public'),
+    $kernel->paths->assets(),
     $kernel->paths->site(),
 );
 

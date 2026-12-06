@@ -53,7 +53,7 @@ Options:
 
 Generates the website as static files in `site/`: the HTML pages
 (`index.html`, `about.html`, `donate.html` and `bot.html`), the RSS feed
-(`rss.xml`) and a copy of the assets (the `public/` directory: CSS, JavaScript
+(`rss.xml`) and a copy of the assets (the `assets/` directory: CSS, JavaScript
 and images). Only the files whose content changed are rewritten, and the files
 that are no longer part of the website are removed: don't put your own files in
 `site/`.
