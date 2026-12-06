@@ -127,8 +127,9 @@ class RssController
      */
     private function getRssContext(SimpleXMLElement $xml): array
     {
-        $baseUrl = $this->request->getSchemeAndHttpHost()
-            . $this->request->getBasePath();
+        // Without the trailing slash, like when the URLs were built from the
+        // HTTP request (e.g. "https://mesamatrix.net?commit=...").
+        $baseUrl = rtrim((string) $this->config->getValue('info', 'site_url', ''), '/');
 
         $latestTime = 0;
         foreach ($xml->commits->commit as $commit) {

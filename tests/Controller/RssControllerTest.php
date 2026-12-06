@@ -69,6 +69,17 @@ final class RssControllerTest extends TestCase
         return $xml;
     }
 
+    public function testLinksPointToTheSiteUrl(): void
+    {
+        $channel = $this->fetchFeed()->channel;
+
+        // From the default `site_url` ("https://mesamatrix.net/"), without
+        // its trailing slash.
+        $this->assertSame('https://mesamatrix.net', (string) $channel->link);
+        $this->assertSame('https://mesamatrix.net?commit=0123456789abcdef', (string) $channel->item[0]->link);
+        $this->assertSame('https://mesamatrix.net?commit=0123456789abcdef', (string) $channel->item[0]->guid);
+    }
+
     public function testItemsAreTheCommits(): void
     {
         $channel = $this->fetchFeed()->channel;
