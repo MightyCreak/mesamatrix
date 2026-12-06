@@ -36,6 +36,9 @@ number in `config/config.default.php`.
   `https://mesamatrix.net/`, then delete `private/rss.xml` (the cached feed) to
   update the links right away. As the links also identify the items, and now use
   `https`, feed readers may show the latest items again, once.
+- **Breaking:** the Docker Compose setup updates the data by itself: the new
+  `app` container runs `scripts/cron.sh` every 15 minutes. After upgrading,
+  remove the cron job calling this script from your server.
 - Updated the Symfony components to version 8.
 - The pages are rendered from Twig templates (new `templates/` directory).
 - `mesamatrixctl` only prints warnings and errors by default: use `-v`, `-vv`

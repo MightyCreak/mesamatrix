@@ -1,0 +1,4 @@
+# Update Mesamatrix every 15 minutes, once it's initialized (features.xml is
+# generated at the end of the first `parse`). The output goes to the container
+# logs (`docker compose logs app`).
+*/15 * * * * [ ! -f /app/private/features.xml ] || /app/scripts/cron.sh > /proc/1/fd/1 2>&1
