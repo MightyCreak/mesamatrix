@@ -12,12 +12,14 @@ number in `config/config.default.php`.
 
 ### Added
 
+- `mesamatrixctl build` command, which generates the website in `site/`.
+  `parse` runs it at the end of each run, so it's only needed after changing
+  the configuration, the templates or the assets.
 - `info.site_url` setting (default: `https://mesamatrix.net/`): the public URL
   of the website, used for the links in the RSS feed.
 - A page explaining that Mesamatrix is not set up yet, with the commands to
-  run, while `features.xml` hasn't been generated. It's sent with HTTP 503 and
-  a `Retry-After` header, and the RSS feed returns the same status. Before,
-  the home page was shown without any data.
+  run, while `features.xml` hasn't been generated (there is no RSS feed until
+  then). Before, the home page was shown without any data.
 - `mesamatrixctl` sends a `Mesamatrix-LinkChecker` user agent when checking
   extension URLs, with a page explaining what the bot is.
 - PHPStan static analysis, also run in the CI.
@@ -33,19 +35,33 @@ number in `config/config.default.php`.
   it, and delete the old `public/features.xml`.
 - **Breaking:** the links of the RSS feed now use the `info.site_url` setting,
   instead of the URL of the request: set it if your website isn't
-  `https://mesamatrix.net/`, then delete `private/rss.xml` (the cached feed) to
-  update the links right away. As the links also identify the items, and now use
+  `https://mesamatrix.net/`. As the links also identify the items, and now use
   `https`, feed readers may show the latest items again, once.
+- **Breaking:** the website is now static: `parse` generates the whole website
+  (`index.html`, `about.html`, `donate.html`, `bot.html`, `rss.xml` and the
+  assets) in the new `site/` directory, instead of rendering the pages on every
+  visit, so they load much faster. The web server must now serve `site/`, and
+  doesn't need PHP anymore. The `public/` directory is replaced by `assets/`,
+  which only holds the CSS, JavaScript and images. The `.php` pages are gone:
+  the Docker setup redirects their URLs to the new ones (e.g. `rss.php` to
+  `rss.xml`), and other web servers should do the same (see
+  `docker/nginx.conf`). After upgrading, run `./mesamatrixctl build`, and
+  delete `private/rss.xml`, which is no longer used.
 - **Breaking:** the Docker Compose setup updates the data by itself: the new
   `app` container runs `scripts/cron.sh` every 15 minutes. After upgrading,
   remove the cron job calling this script from your server.
+- **Breaking:** the Docker Compose setup serves the website with nginx: the new
+  `web` container replaces `webapp`. Upgrade with
+  `docker compose up -d --build --remove-orphans`, to remove the old container,
+  which uses the same port, and run `mesamatrixctl` with
+  `docker compose exec app ./mesamatrixctl`.
 - Updated the Symfony components to version 8.
 - The pages are rendered from Twig templates (new `templates/` directory).
 - `mesamatrixctl` only prints warnings and errors by default: use `-v`, `-vv`
   or `-vvv` for more output, or `-q` to silence it. The `log_level` setting
   only applies to the log file.
-- The home page is faster to generate: `features.xml` is parsed once per
-  request instead of six times, and the matrices and leaderboards no longer
+- The home page is faster to generate: `features.xml` is parsed once instead
+  of six times, and the matrices and leaderboards no longer
   run one XPath query per extension and driver.
 - The `mesamatrixctl` documentation moved to `docs/README.md`.
 
@@ -57,8 +73,8 @@ number in `config/config.default.php`.
 
 - Parsing of the `GL_ARB_multi_draw_indirect` support.
 - The color of the "Translation" vendor.
-- An invalid `features.xml` now returns an HTTP 500 error, instead of a blank
-  page with HTTP 200 (home page) or an empty feed being cached (RSS).
+- An invalid `features.xml` no longer gives a blank home page or an empty RSS
+  feed: the build fails, and the website keeps its previous version.
 - The RSS feed is no longer invalid when the `log_level` is `Debug`: a PHP
   deprecation warning from the RSS library was printed before it. The feed is
   now rendered from a Twig template.

@@ -35,9 +35,9 @@ use Twig\Environment;
 /**
  * Application services, created once at startup.
  *
- * Only the entry points (`mesamatrixctl`, `public/*.php`) should use this
- * class: they pass its services to the objects they create. Classes must not
- * reach for the kernel themselves.
+ * Only the entry point (`mesamatrixctl`) should use this class: it passes its
+ * services to the objects it creates. Classes must not reach for the kernel
+ * themselves.
  */
 final readonly class Kernel
 {
@@ -51,7 +51,7 @@ final readonly class Kernel
 
     /**
      * @param string $rootDir Absolute path to the root of the installation.
-     * @param string $channel Logger channel name (e.g. 'web' or 'cli').
+     * @param string $channel Logger channel name (e.g. 'cli').
      */
     public static function boot(string $rootDir, string $channel = 'logger'): self
     {

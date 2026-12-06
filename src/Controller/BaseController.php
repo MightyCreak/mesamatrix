@@ -33,8 +33,8 @@ abstract class BaseController
     /** @var array<string, string> */
     public $pages = array(
         "Home" => ".",
-        "About" => "about.php",
-        "Donate?" => "donate.php");
+        "About" => "about.html",
+        "Donate?" => "donate.html");
 
     private bool $showMenu = true;
     private int $pageIdx = -1;

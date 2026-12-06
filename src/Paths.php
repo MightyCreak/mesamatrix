@@ -60,6 +60,24 @@ final readonly class Paths
     }
 
     /**
+     * Get the directory of the static assets (CSS, JavaScript and images), or a
+     * path inside it.
+     */
+    public function assets(string $relativePath = ''): string
+    {
+        return self::join($this->path('assets'), $relativePath);
+    }
+
+    /**
+     * Get the directory where the website is generated (the web root), or a
+     * path inside it.
+     */
+    public function site(string $relativePath = ''): string
+    {
+        return self::join($this->path('site'), $relativePath);
+    }
+
+    /**
      * Get the Mesa git directory.
      *
      * @param string $mesaDir The git directory name, relative to the private directory.
