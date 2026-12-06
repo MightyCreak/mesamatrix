@@ -10,6 +10,7 @@
   * [Run the containers](#run-the-containers)
   * [Initialize Mesamatrix](#initialize-mesamatrix)
   * [Automatic updates](#automatic-updates)
+* [Deploy without Docker](#deploy-without-docker)
 
 ## How to contribute
 
@@ -125,3 +126,16 @@ warnings and errors go to the container logs:
 ```sh
 docker compose logs app
 ```
+
+## Deploy without Docker
+
+1. Install Mesamatrix as described in
+   [CONTRIBUTING.md](/CONTRIBUTING.md#install-locally) (use
+   `composer install --no-dev` on a server).
+2. Run [`scripts/cron.sh`](/scripts/cron.sh) regularly, with a cron job, to
+   update the data and the website.
+3. Configure your web server to serve the `site/` directory. It only needs to
+   serve static files, but it should redirect the old `.php` URLs that other
+   websites and feed readers still use (e.g. `/rss.php` to `/rss.xml`).
+   [`docker/nginx.conf`](/docker/nginx.conf) is an example for nginx, with all
+   the redirects.
