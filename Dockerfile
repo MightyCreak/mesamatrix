@@ -1,3 +1,8 @@
+# Mesamatrix runs in two containers, which share the data through a volume (see
+# compose.yaml):
+#  * app: the PHP command line tool, which updates the data, regularly;
+#  * webapp: Apache and PHP, which serve the website.
+
 #################
 ## Build image
 ##
@@ -23,10 +28,35 @@ COPY \
 RUN composer install --no-dev
 
 #################
-## Final image
+## App image
 ##
 
-FROM php:8.5-apache
+FROM php:8.5-cli-alpine AS app
+
+RUN apk add --no-cache git
+
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+WORKDIR /app
+
+COPY --from=build /app/ ./
+
+# A new volume gets the owner of the directory it's mounted on: use the ID of
+# www-data in the webapp image (it's not the same in this one), as the website
+# writes in the private directory too.
+RUN mkdir private && \
+    chown 33:33 private
+
+# Update Mesamatrix regularly.
+COPY docker/crontab /etc/crontabs/root
+
+CMD ["crond", "-f"]
+
+#################
+## Webapp image
+##
+
+FROM php:8.5-apache AS webapp
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends git && \
