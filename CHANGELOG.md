@@ -48,6 +48,11 @@ number in `config/config.default.php`.
 - **Breaking:** the Docker Compose setup updates the data by itself: the new
   `app` container runs `scripts/cron.sh` every 15 minutes. After upgrading,
   remove the cron job calling this script from your server.
+- **Breaking:** the Docker Compose setup serves the website with nginx: the new
+  `web` container replaces `webapp`. Upgrade with
+  `docker compose up -d --build --remove-orphans`, to remove the old container,
+  which uses the same port, and run `mesamatrixctl` with
+  `docker compose exec app ./mesamatrixctl`.
 - Updated the Symfony components to version 8.
 - The pages are rendered from Twig templates (new `templates/` directory).
 - `mesamatrixctl` only prints warnings and errors by default: use `-v`, `-vv`

@@ -83,10 +83,11 @@ Mesamatrix runs in two containers, defined in [`compose.yaml`](/compose.yaml):
 
 * `app` runs `mesamatrixctl`: it updates the data and builds the website. Its
   private directory is stored in the `data` volume.
-* `webapp` serves the website, on port 5000.
+* `web` is an [nginx](https://nginx.org/) server that serves the website (see
+  [`docker/nginx.conf`](/docker/nginx.conf)), on port 5000. It doesn't run PHP.
 
 The website is stored in the `site` volume, shared by both containers: `app`
-generates it, `webapp` serves it.
+generates it, `web` serves it.
 
 Here are the steps to deploy Mesamatrix using a Docker Compose:
 

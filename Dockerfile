@@ -2,7 +2,7 @@
 # a volume (see compose.yaml):
 #  * app: the PHP command line tool, which updates the data and builds the
 #    website, regularly;
-#  * webapp: Apache, which serves the website.
+#  * web: nginx, which serves the website (no PHP needed).
 
 #################
 ## Build image
@@ -14,7 +14,6 @@ RUN apk add --no-cache composer
 
 WORKDIR /app
 
-RUN mkdir assets config src templates vendor
 COPY assets ./assets/
 COPY config ./config/
 COPY scripts ./scripts/
@@ -38,6 +37,9 @@ RUN apk add --no-cache git
 
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
+# Uncomment if in development environment:
+# RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+
 WORKDIR /app
 
 COPY --from=build /app/ ./
@@ -52,26 +54,9 @@ COPY docker/crontab /etc/crontabs/root
 CMD ["sh", "-c", "./mesamatrixctl build; exec crond -f"]
 
 #################
-## Webapp image
+## Web image
 ##
 
-FROM php:8.5-apache AS webapp
+FROM nginx:1.30-alpine AS web
 
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends git && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
-
-RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
-
-# Uncomment if in development environment:
-# RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
-# RUN rm /var/log/apache2/*
-
-# Point Apache to the site/ directory
-ENV APACHE_DOCUMENT_ROOT=/var/www/html/site
-RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
-RUN sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
-
-# Copy Mesamatrix into /var/www/html/
-COPY --from=build /app/ /var/www/html/
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
