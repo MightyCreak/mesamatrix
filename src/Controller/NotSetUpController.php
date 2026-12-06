@@ -34,12 +34,6 @@ use Twig\Environment;
  */
 class NotSetUpController extends BaseController
 {
-    /**
-     * How long clients should wait before retrying, in seconds (for the
-     * `Retry-After` header): setting up takes a few minutes.
-     */
-    public const int RETRY_AFTER = 600;
-
     public function __construct(Config $config, LoggerInterface $logger, Paths $paths, Environment $twig)
     {
         parent::__construct($config, $logger, $paths, $twig);

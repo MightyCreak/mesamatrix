@@ -20,10 +20,12 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+use Mesamatrix\Build\StaticSiteBuilder;
 use Mesamatrix\Console\Application;
 use Mesamatrix\Console\Command;
 use Mesamatrix\Git\ProcessFactory;
 use Mesamatrix\Kernel;
+use Mesamatrix\Xml\FeaturesXmlLoader;
 
 /** @var Kernel $kernel */
 $kernel = require __DIR__ . '/src/bootstrap.php';
@@ -34,10 +36,21 @@ ini_set('display_errors', '1');
 $mesaGitDir = $kernel->paths->gitDir($config->getValue('git', 'mesa_dir', 'mesa.git'));
 $git = new ProcessFactory($mesaGitDir);
 
+$builder = new StaticSiteBuilder(
+    $config,
+    $kernel->logger,
+    $kernel->paths,
+    $kernel->twig,
+    new FeaturesXmlLoader($kernel->paths->private($config->getValue('info', 'xml_file', 'features.xml'))),
+    $kernel->paths->path('public'),
+    $kernel->paths->site(),
+);
+
 $mesamatrixVersion = $config->getValue('info', 'version');
 $cliApp = new Application($mesamatrixVersion, $kernel->logger);
 $cliApp->addCommands([
-    new Command\Parse($config, $kernel->logger, $kernel->paths, $git),
+    new Command\Parse($config, $kernel->logger, $kernel->paths, $git, $builder),
+    new Command\Build($builder),
     new Command\Setup($config, $git),
     new Command\Fetch($config, $git),
 ]);

@@ -1,11 +1,12 @@
 services:
-  # Updates the data (see docker/crontab).
+  # Updates the data and builds the website (see docker/crontab).
   app:
     build:
       context: .
       target: app
     volumes:
       - data:/app/private
+      - site:/app/site
     # Forwards the stop signal to crond.
     init: true
     restart: always
@@ -18,8 +19,9 @@ services:
     ports:
       - "5000:80"
     volumes:
-      - data:/var/www/html/private
+      - site:/var/www/html/site:ro
     restart: always
 
 volumes:
   data:
+  site:

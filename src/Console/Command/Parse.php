@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace Mesamatrix\Console\Command;
 
+use Mesamatrix\Build\StaticSiteBuilder;
 use Mesamatrix\Config;
 use Mesamatrix\Git\Commit;
 use Mesamatrix\Git\ProcessFactory;
@@ -47,7 +48,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * Class that handles the 'parse' command.
  *
  * It reads all the commits of the file features.txt and transform it to an XML
- * file. The entry point for this class is the `execute()` method.
+ * file, then builds the website from it. The entry point for this class is the
+ * `execute()` method.
  */
 class Parse extends Command
 {
@@ -82,6 +84,7 @@ class Parse extends Command
         private readonly LoggerInterface $logger,
         private readonly Paths $paths,
         private readonly ProcessFactory $git,
+        private readonly StaticSiteBuilder $builder,
     ) {
         parent::__construct();
     }
@@ -93,7 +96,7 @@ class Parse extends Command
     protected function configure(): void
     {
         $this->setName('parse')
-             ->setDescription('Parse data and generate XML')
+             ->setDescription('Parse data, generate XML and build the website')
              ->addOption(
                  'force',
                  '-f',
@@ -109,6 +112,19 @@ class Parse extends Command
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $result = $this->parse($input, $output);
+
+        // Also when there is no new commit: the configuration or the templates
+        // may have changed, and the Donate page shows the current year.
+        if ($result === Command::SUCCESS) {
+            $this->builder->build();
+        }
+
+        return $result;
+    }
+
+    private function parse(InputInterface $input, OutputInterface $output): int
     {
         $force = $input->getOption('force');
         $regenXml = $input->getOption('regenerate-xml');

@@ -70,7 +70,7 @@ class HomeController extends BaseController
 
     protected function getContext(): array
     {
-        // Throws if features.xml doesn't exist: the entry point shows the
+        // Throws if features.xml doesn't exist: the site builder renders the
         // NotSetUpController page instead in that case.
         $xml = $this->featuresXml->load();
 

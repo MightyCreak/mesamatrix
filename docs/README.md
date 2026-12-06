@@ -5,6 +5,7 @@
   * [`setup` command](#setup-command)
   * [`fetch` command](#fetch-command)
   * [`parse` command](#parse-command)
+  * [`build` command](#build-command)
 * [Deploy using Docker Compose](#deploy-using-docker-compose)
   * [Run the containers](#run-the-containers)
   * [Initialize Mesamatrix](#initialize-mesamatrix)
@@ -40,21 +41,52 @@ always be up to date.
 
 ### `parse` command
 
-Parses the latest commits and generates the XML used by the website.
+Parses the latest commits, generates the XML used by the website, then builds
+the website (see the [`build` command](#build-command)).
 
 Options:
 
 * `-f`/`--force`: Force to parse all the commits again
 * `-r`/`--regenerate-xml`: Regenerate the XML based on the already parsed commits
 
+### `build` command
+
+Generates the website as static files in `site/`: the HTML pages
+(`index.html`, `about.html`, `donate.html` and `bot.html`), the RSS feed
+(`rss.xml`) and a copy of the assets (the `public/` directory: CSS, JavaScript
+and images). Only the files whose content changed are rewritten, and the files
+that are no longer part of the website are removed: don't put your own files in
+`site/`.
+
+The `parse` command already runs it: you only need it after changing the
+configuration or the templates. Until `features.xml` has been generated,
+`index.html` explains how to set Mesamatrix up, and there is no RSS feed.
+
+The links in the RSS feed use the `site_url` setting (`https://mesamatrix.net/`
+by default), so set it in `config/config.php` if your website has another URL:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+return [
+    "info" => [
+        "site_url" => "https://example.org/mesamatrix/",
+    ],
+];
+```
+
 ## Deploy using Docker Compose
 
 Mesamatrix runs in two containers, defined in [`compose.yaml`](/compose.yaml):
 
-* `app` runs `mesamatrixctl`, which updates the data;
+* `app` runs `mesamatrixctl`: it updates the data and builds the website. Its
+  private directory is stored in the `data` volume.
 * `webapp` serves the website, on port 5000.
 
-They share the data (the private directory) through the `data` volume.
+The website is stored in the `site` volume, shared by both containers: `app`
+generates it, `webapp` serves it.
 
 Here are the steps to deploy Mesamatrix using a Docker Compose:
 
@@ -65,7 +97,8 @@ Here are the steps to deploy Mesamatrix using a Docker Compose:
 
 The following command builds the images using the [`Dockerfile`](/Dockerfile)
 and runs the containers in the background (`-d`). They always restart in case
-of failure or reboot:
+of failure or reboot. The `app` container builds the website when it starts,
+so that it's up to date after an upgrade:
 
 ```sh
 docker compose up -d --build
@@ -84,9 +117,9 @@ docker compose exec app sh -c "./mesamatrixctl setup -vv && ./mesamatrixctl pars
 
 Once Mesamatrix is initialized, the `app` container updates it every 15 minutes
 (see [`docker/crontab`](/docker/crontab)): it runs
-[`scripts/cron.sh`](/scripts/cron.sh), which fetches the latest Mesa commits and
-parses them. Nothing to set up on your server: its warnings and errors go to the
-container logs:
+[`scripts/cron.sh`](/scripts/cron.sh), which fetches the latest Mesa commits,
+parses them and rebuilds the website. Nothing to set up on your server: its
+warnings and errors go to the container logs:
 
 ```sh
 docker compose logs app

@@ -1,7 +1,8 @@
-# Mesamatrix runs in two containers, which share the data through a volume (see
-# compose.yaml):
-#  * app: the PHP command line tool, which updates the data, regularly;
-#  * webapp: Apache and PHP, which serve the website.
+# Mesamatrix runs in two containers, which share the generated website through
+# a volume (see compose.yaml):
+#  * app: the PHP command line tool, which updates the data and builds the
+#    website, regularly;
+#  * webapp: Apache, which serves the website.
 
 #################
 ## Build image
@@ -41,16 +42,14 @@ WORKDIR /app
 
 COPY --from=build /app/ ./
 
-# A new volume gets the owner of the directory it's mounted on: use the ID of
-# www-data in the webapp image (it's not the same in this one), as the website
-# writes in the private directory too.
-RUN mkdir private && \
-    chown 33:33 private
-
 # Update Mesamatrix regularly.
 COPY docker/crontab /etc/crontabs/root
 
-CMD ["crond", "-f"]
+# Build the website when the container starts, so that it matches this version
+# of Mesamatrix (e.g. new templates or assets after an upgrade), then run cron.
+# Without data yet, `build` generates a page explaining how to set Mesamatrix
+# up.
+CMD ["sh", "-c", "./mesamatrixctl build; exec crond -f"]
 
 #################
 ## Webapp image
@@ -69,15 +68,10 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 # RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
 # RUN rm /var/log/apache2/*
 
-# Point Apache to the public/ directory
-ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
+# Point Apache to the site/ directory
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/site
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
 RUN sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
 
 # Copy Mesamatrix into /var/www/html/
 COPY --from=build /app/ /var/www/html/
-
-# Create private directory and make it www-data:www-data so that the PHP
-# scripts can write in it.
-RUN mkdir /var/www/html/private && \
-    chown www-data:www-data /var/www/html/private/
