@@ -12,6 +12,8 @@ number in `config/config.default.php`.
 
 ### Added
 
+- `info.site_url` setting (default: `https://mesamatrix.net/`): the public URL
+  of the website, used for the links in the RSS feed.
 - A page explaining that Mesamatrix is not set up yet, with the commands to
   run, while `features.xml` hasn't been generated. It's sent with HTTP 503 and
   a `Retry-After` header, and the RSS feed returns the same status. Before,
@@ -29,6 +31,11 @@ number in `config/config.default.php`.
   `info.xml_file` setting is now relative to `info.private_dir` (default:
   `features.xml`). After upgrading, run `./mesamatrixctl parse -r` to generate
   it, and delete the old `public/features.xml`.
+- **Breaking:** the links of the RSS feed now use the `info.site_url` setting,
+  instead of the URL of the request: set it if your website isn't
+  `https://mesamatrix.net/`, then delete `private/rss.xml` (the cached feed) to
+  update the links right away. As the links also identify the items, and now use
+  `https`, feed readers may show the latest items again, once.
 - Updated the Symfony components to version 8.
 - The pages are rendered from Twig templates (new `templates/` directory).
 - `mesamatrixctl` only prints warnings and errors by default: use `-v`, `-vv`

@@ -23,7 +23,6 @@
         "psr/log": "^3",
         "symfony/console": "^8",
         "symfony/event-dispatcher": "^8",
-        "symfony/http-foundation": "^8",
         "symfony/monolog-bridge": "^8",
         "symfony/process": "^8",
         "twig/twig": "^3"
