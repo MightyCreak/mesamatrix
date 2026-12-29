@@ -6,6 +6,7 @@ declare(strict_types=1);
  * This file is part of mesamatrix.
  *
  * Copyright (C) 2014-2022 Romain "Creak" Failliot.
+ * Copyright (C) 2026 Andrew Gigena.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
@@ -24,6 +25,7 @@ declare(strict_types=1);
 namespace Mesamatrix\Controller;
 
 use DateTime;
+use JsonException;
 use Mesamatrix\Config;
 use Mesamatrix\Paths;
 use Psr\Log\LoggerInterface;
@@ -38,8 +40,6 @@ class DonateController extends BaseController
         parent::__construct($config, $logger, $paths, $twig);
 
         $this->setPage('Donate?');
-
-        $this->addJsScript('js/script.js');
     }
 
     /**
@@ -59,9 +59,32 @@ class DonateController extends BaseController
 
         $contribsContents = file_get_contents($contribsPath);
         if ($contribsContents !== false) {
-            $contribs = json_decode($contribsContents);
+            try {
+                $contribs = json_decode($contribsContents, null, 512, JSON_THROW_ON_ERROR);
+            } catch (JsonException $e) {
+                $this->logger->warning('Invalid contributors.json: {message}', ['message' => $e->getMessage()]);
+                return $yearsContributors;
+            }
+            if (!is_array($contribs)) {
+                $this->logger->warning('Invalid contributors.json: expected a list.');
+                return $yearsContributors;
+            }
 
             foreach ($contribs as &$jsonContributor) {
+                // Optional year-total record: money received in a year whose donors
+                // are unknown or anonymous, so there is nothing to list per person.
+                // Shape: {"year": "2021", "total": 93.00} (no name/date/donation).
+                if (!isset($jsonContributor->donation) && isset($jsonContributor->year) && isset($jsonContributor->total)) {
+                    $year = (string) $jsonContributor->year;
+                    if (!array_key_exists($year, $yearsContributors)) {
+                        $yearTotals = new YearContributors();
+                        $yearTotals->year = $year;
+                        $yearsContributors[$year] = $yearTotals;
+                    }
+                    $yearsContributors[$year]->total += (float) $jsonContributor->total;
+                    continue;
+                }
+
                 $date = new DateTime($jsonContributor->date);
                 $year = $date->format("Y");
 
@@ -81,6 +104,7 @@ class DonateController extends BaseController
                 $yearContributors->contributors[] = $contributor;
                 $yearContributors->total += $contributor->donation;
             }
+            unset($jsonContributor);
 
             // Add current year, if not there yet.
             $currentYear = (new DateTime())->format("Y");
@@ -98,6 +122,7 @@ class DonateController extends BaseController
                     return $diff <=> 0.0;
                 });
             }
+            unset($yearContributor, $contributors);
 
             // Sort by year desc.
             krsort($yearsContributors);
@@ -114,7 +139,8 @@ class DonateController extends BaseController
     protected function getContext(): array
     {
         return [
-            // Sorted by year descending; only the 3 most recent years are detailed.
+            'page_title' => 'Donate',
+            // Sorted by year descending; each year keeps its own total.
             'years' => array_values($this->loadContributors()),
         ];
     }
