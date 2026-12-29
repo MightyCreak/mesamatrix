@@ -412,13 +412,6 @@ class ApiSubController
 
             $rows[] = [
                 'rank' => $rank,
-                'row_class' => match ($rank) {
-                    1 => 'lbCol-1st',
-                    2 => 'lbCol-2nd',
-                    3 => 'lbCol-3rd',
-                    default => '',
-                },
-                'same_rank' => $sameRank,
                 'driver' => (string) $driverName,
                 'pct_score' => sprintf("%.1f%%", $driverScore->getScore() * 100),
                 'num_exts_done' => $numExtsDone,

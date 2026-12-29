@@ -6,6 +6,7 @@ declare(strict_types=1);
  * This file is part of mesamatrix.
  *
  * Copyright (C) 2026 Romain "Creak" Failliot.
+ * Copyright (C) 2026 Andrew Gigena.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
@@ -86,11 +87,41 @@ final class HomeControllerTest extends TestCase
         $controller->render();
     }
 
-    private function renderHostileFixture(): \Dom\HTMLDocument
+    private function renderHostileFixture(): string
     {
         copy(dirname(__DIR__) . '/resources/features/hostile.xml', $this->tmpFile);
 
-        return \Dom\HTMLDocument::createFromString($this->createController()->render(), LIBXML_NOERROR);
+        return $this->createController()->render();
+    }
+
+    /**
+     * Extract one of the inline JSON constants from the home page.
+     *
+     * @return array<mixed>
+     */
+    private function extractJson(string $html, string $name): array
+    {
+        $this->assertSame(1, preg_match('/const ' . $name . ' = (.+);\r?\n/', $html, $m));
+        $decoded = json_decode($m[1], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($decoded);
+
+        return $decoded;
+    }
+
+    /**
+     * @param array<mixed> $apiData
+     * @return array<string, mixed>
+     */
+    private function findHostileExtension(array $apiData): array
+    {
+        foreach ($apiData['opengl']['groups'] as $group) {
+            foreach ($group['extensions'] as $ext) {
+                if (str_contains($ext['name'], 'GL_ARB_foo')) {
+                    return $ext;
+                }
+            }
+        }
+        $this->fail('Hostile extension not found in API_DATA.');
     }
 
     public function testRenderingTwiceGivesTheSamePage(): void
@@ -103,43 +134,61 @@ final class HomeControllerTest extends TestCase
 
     public function testEscapesCommitSubject(): void
     {
-        $doc = $this->renderHostileFixture();
+        $html = $this->renderHostileFixture();
 
-        $link = $doc->querySelector('table.commits tbody a');
-        $this->assertNotNull($link);
-        $this->assertSame('<script>alert(1)</script> & more', $link->textContent);
-        $this->assertNull($doc->querySelector('main script'));
+        $commits = $this->extractJson($html, 'COMMITS');
+        $this->assertCount(1, $commits);
+        $this->assertSame('<script>alert(1)</script> & more', $commits[0]['subject']);
+        // JSON_HEX_TAG must prevent the subject from closing the script block.
+        $this->assertStringNotContainsString('<script>alert(1)', $html);
     }
 
     public function testEscapesExtensionNameAndKeepsItsLink(): void
     {
-        $doc = $this->renderHostileFixture();
+        $html = $this->renderHostileFixture();
+        $ext = $this->findHostileExtension($this->extractJson($html, 'API_DATA'));
 
-        $cell = $doc->querySelector('tr.extension td[id]');
-        $this->assertNotNull($cell);
-        // The markup in the name is shown as text, not interpreted.
-        $this->assertNull($cell->querySelector('b'));
-        $this->assertStringContainsString('<b>bold</b>', $cell->textContent);
+        // The markup in the name stays text, never HTML in the page.
+        $this->assertStringContainsString('<b>bold</b>', $ext['name']);
+        $this->assertStringNotContainsString('<b>bold</b>', $html);
 
         // Both occurrences of the link text become links, with the href intact.
-        $links = $cell->querySelectorAll('a:not(.permalink)');
+        $links = array_values(array_filter($ext['nameParts'], fn (array $p): bool => $p['href'] !== null));
         $this->assertCount(2, $links);
         foreach ($links as $link) {
-            $this->assertSame('GL_ARB_foo', $link->textContent);
-            $this->assertSame('https://example.org/?a=1&b="2"', $link->getAttribute('href'));
+            $this->assertSame('GL_ARB_foo', $link['text']);
+            $this->assertSame('https://example.org/?a=1&b="2"', $link['href']);
+        }
+        $this->assertSame($ext['name'], implode('', array_column($ext['nameParts'], 'text')));
+    }
+
+    public function testRejectsJavascriptLinksInExtensions(): void
+    {
+        $xml = (string) file_get_contents(dirname(__DIR__) . '/resources/features/hostile.xml');
+        $xml = str_replace(
+            'https://example.org/?a=1&amp;b=&quot;2&quot;',
+            'javascript:alert(1)',
+            $xml
+        );
+        file_put_contents($this->tmpFile, $xml);
+
+        $html = $this->createController()->render();
+        $ext = $this->findHostileExtension($this->extractJson($html, 'API_DATA'));
+        foreach ($ext['nameParts'] as $part) {
+            $this->assertNull($part['href']);
         }
     }
 
     public function testEscapesHintsInTitleAttributes(): void
     {
-        $doc = $this->renderHostileFixture();
+        $html = $this->renderHostileFixture();
+        $ext = $this->findHostileExtension($this->extractJson($html, 'API_DATA'));
 
-        $tasks = $doc->querySelectorAll('tr.extension td.task');
-        $this->assertCount(2, $tasks);
-        // mesa, then radeonsi.
-        $this->assertSame('mesa "hint" <i>', $tasks[0]->getAttribute('title'));
-        $this->assertSame('" onmouseover="alert(1)', $tasks[1]->getAttribute('title'));
-        $this->assertFalse($tasks[1]->hasAttribute('onmouseover'));
+        $this->assertSame('mesa "hint" <i>', $ext['hints']['mesa']);
+        $this->assertSame('" onmouseover="alert(1)', $ext['hints']['radeonsi']);
+        // Hint markup is JSON-escaped and no attribute injection appears in the page.
+        $doc = \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
         $this->assertNull($doc->querySelector('[onmouseover]'));
+        $this->assertStringNotContainsString('" onmouseover="alert(1)', $html);
     }
 }

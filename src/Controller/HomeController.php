@@ -79,8 +79,6 @@ class HomeController extends BaseController
         ];
 
         $commits = $this->createCommitsModel($xml);
-        // Server-rendered template data, kept until the home page switches to JSON.
-        $context['commits'] = $commits;
         $context['commits_json'] = json_encode(array_map(static function (array $c): array {
             return [
                 'timestamp' => $c['timestamp'],
@@ -110,8 +108,6 @@ class HomeController extends BaseController
             }
         }
 
-        // Server-rendered template data, kept until the home page switches to JSON.
-        $context['apis'] = array_values($viewModels);
         $context['api_data_json'] = json_encode(
             $this->buildStitchApiData($viewModels),
             JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR
@@ -167,8 +163,6 @@ class HomeController extends BaseController
                 'count' => (int) $row['num_exts_done'],
                 'version' => (string) $row['api_version'],
                 'rank' => (int) $row['rank'],
-                'sameRank' => (bool) $row['same_rank'],
-                'rowClass' => (string) $row['row_class'],
             ];
         }
 
