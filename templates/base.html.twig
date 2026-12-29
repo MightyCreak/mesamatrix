@@ -116,10 +116,6 @@
             .matrix-scroll .mm-score-row td { position: sticky; top: calc(var(--mm-sticky-top, 0px) + var(--mm-thead-h, 0px)); z-index: 20; }
         </style>
 
-{# Legacy stylesheets kept while the remaining pages migrate to Tailwind. #}
-{% for script in css_scripts %}
-        <link href="{{ script }}" rel="stylesheet" type="text/css" media="all" />
-{% endfor %}
 {% for script in js_scripts %}
         <script src="{{ script }}"></script>
 {% endfor %}
