@@ -6,6 +6,7 @@ declare(strict_types=1);
  * This file is part of mesamatrix.
  *
  * Copyright (C) 2014-2017 Romain "Creak" Failliot.
+ * Copyright (C) 2026 Andrew Gigena.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
@@ -142,6 +143,11 @@ abstract class BaseController
             ++$i;
         }
 
+        $bannerPath = $this->paths->root() . '/public/images/banner.svg';
+        $bannerSvg = is_file($bannerPath) ? (string) file_get_contents($bannerPath) : '';
+        // Strip the XML declaration so the SVG can be inlined in HTML5.
+        $bannerSvg = preg_replace('/<\?xml[^?]*\?>\s*/', '', $bannerSvg);
+
         return [
             'project_title' => $this->config->getValue("info", "title"),
             'project_description' => $this->config->getValue("info", "description"),
@@ -150,6 +156,7 @@ abstract class BaseController
             'js_scripts' => $this->jsScripts,
             'show_menu' => $this->showMenu,
             'menu_pages' => $menuPages,
+            'banner_svg' => $bannerSvg,
         ];
     }
 }

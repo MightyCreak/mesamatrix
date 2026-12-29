@@ -3,15 +3,151 @@
     <head>
         <meta charset="utf-8"/>
         <meta name="description" content="{{ project_description }}"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <title>{{ project_title }}</title>
+        <title>{% if page_title is defined and page_title %}{{ page_title }} — {% endif %}{{ project_title }}</title>
 
-        <meta property="og:title" content="Mesamatrix: {{ project_title }}" />
+        <meta property="og:title" content="Mesamatrix: {% if page_title is defined and page_title %}{{ page_title }} — {% endif %}{{ project_title }}" />
         <meta property="og:type" content="website" />
         <meta property="og:image" content="//mesamatrix.net/images/mesamatrix-logo.png" />
 
         <link rel="icon" href="images/gears.png" type="image/png" />
         <link rel="alternate" type="application/rss+xml" title="rss feed" href="rss.php" />
+
+        <script>
+            // Apply the saved/OS theme before paint to avoid a flash.
+            (function () {
+                var dark = false;
+                try {
+                    var saved = localStorage.getItem('mesamatrix-theme');
+                    if (saved === null) {
+                        var legacy = localStorage.getItem('preferred-theme');
+                        if (legacy !== null) {
+                            saved = legacy === 'dark-theme' ? 'dark' : 'light';
+                            localStorage.setItem('mesamatrix-theme', saved);
+                        }
+                    }
+                    dark = saved === null ? window.matchMedia('(prefers-color-scheme: dark)').matches : saved === 'dark';
+                } catch (e) { /* storage blocked */ }
+                if (dark) document.documentElement.classList.add('dark');
+            })();
+        </script>
+
+        {# Tailwind (CDN) + design tokens #}
+        {# shortcut: Play CDN has no CORS/SRI support; build static CSS if SRI/CSP is required later #}
+        <script src="https://cdn.tailwindcss.com/3.4.17?plugins=forms,container-queries"></script>
+        <script id="tailwind-config">
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        colors: {
+                            'paper': 'var(--c-paper)',
+                            'sheet': 'var(--c-sheet)',
+                            'subtle': 'var(--c-subtle)',
+                            'rule': 'var(--c-rule)',
+                            'rule-strong': 'var(--c-rule-strong)',
+                            'ink': 'var(--c-ink)',
+                            'ink-muted': 'var(--c-ink-muted)',
+                            'link': 'var(--c-link)',
+                            'done-bg': 'var(--c-done-bg)',
+                            'done-ink': 'var(--c-done-ink)',
+                        },
+                        fontFamily: {
+                            'sans': ['"IBM Plex Sans"', 'sans-serif'],
+                            'mono': ['"IBM Plex Mono"', 'monospace'],
+                        },
+                        fontSize: {
+                            'report-title': ['26px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+                            'section-title': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+                            'sub-title': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+                            'prose-sm': ['13px', { lineHeight: '20px', fontWeight: '400' }],
+                            'ui-sm': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+                            'ui-xs': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+                            'code-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+                            'code-xs': ['11px', { lineHeight: '16px', fontWeight: '400' }],
+                        },
+                        borderRadius: {
+                            'none': '0px',
+                            'xs': '2px',
+                            'sm': '4px',
+                        }
+                    }
+                }
+            };
+        </script>
+        <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+        <style>
+            :root {
+                --logo-color: #000000;
+                --c-paper: #FAFAFA;
+                --c-sheet: #FFFFFF;
+                --c-subtle: #F4F4F5;
+                --c-rule: #E4E4E7;
+                --c-rule-strong: #D4D4D8;
+                --c-ink: #18181B;
+                --c-ink-muted: #52525B;
+                --c-link: #1E40AF;
+                --c-done-bg: #DCFCE7;
+                --c-done-ink: #166534;
+            }
+            html.dark {
+                --logo-color: #FFFFFF;
+                --c-paper: #09090B;
+                --c-sheet: #18181B;
+                --c-subtle: #27272A;
+                --c-rule: #27272A;
+                --c-rule-strong: #3F3F46;
+                --c-ink: #FAFAFA;
+                --c-ink-muted: #A1A1AA;
+                --c-link: #60A5FA;
+                --c-done-bg: #14532D;
+                --c-done-ink: #86EFAC;
+            }
+            .material-symbols-outlined {
+                display: inline-block;
+                width: 1em;
+                height: 1em;
+                line-height: 1 !important;
+                box-sizing: content-box;
+                overflow: hidden;
+                white-space: nowrap;
+                direction: ltr;
+                vertical-align: middle;
+            }
+            [hidden] { display: none !important; }
+            {# legacy matrix highlight helpers #}
+            .banner-link svg { width: 280px; height: auto; max-width: 100%; }
+            .cell-selected { outline: 2px solid var(--c-link); outline-offset: -2px; }
+            /* Striped shading for matrix cells that carry a footnote/hint. */
+            .footnote.isDone { background: repeating-linear-gradient(45deg, #A7E969, #A7E969 10px, #97C86A 10px, #97C86A 20px); }
+            .footnote.isInProgress { background: repeating-linear-gradient(45deg, #E99D4A, #E99D4A 10px, #C9853F 10px, #C9853F 20px); }
+            .footnote.isNotStarted { background: repeating-linear-gradient(45deg, #D86758, #D86758 10px, #AA574C 10px, #AA574C 20px); }
+            {# Treeview connectors for sub-extensions in the feature matrix (desktop). #}
+            .mm-tree { position: relative; padding-left: 0 !important; }
+            .mm-tree > .mm-tree-label { display: inline-block; padding-left: 26px; }
+            .mm-tree::before {
+                content: '';
+                position: absolute;
+                left: 13px;
+                top: -1px;
+                bottom: -1px;
+                border-left: 1px solid var(--c-rule-strong);
+            }
+            .mm-tree.mm-tree-last::before { bottom: 50%; }
+            .mm-tree::after {
+                content: '';
+                position: absolute;
+                left: 13px;
+                top: 50%;
+                width: 13px;
+                border-top: 1px solid var(--c-rule-strong);
+            }
+        </style>
+
+{# Legacy stylesheets kept while the remaining pages migrate to Tailwind. #}
 {% for script in css_scripts %}
         <link href="{{ script }}" rel="stylesheet" type="text/css" media="all" />
 {% endfor %}
@@ -19,46 +155,106 @@
         <script src="{{ script }}"></script>
 {% endfor %}
     </head>
-    <body>
-        <header>
-            <a href="."><img src="images/banner.svg" class="banner" alt="Mesamatrix banner" /></a>
+    <body class="bg-paper text-ink font-sans min-h-screen flex flex-col">
+        <header class="bg-sheet border-b border-rule">
+            <div class="max-w-[95%] mx-auto px-0 py-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <a href="." aria-label="Mesa Matrix" class="banner-link">{{ banner_svg|raw }}</a>
+                </div>
+                <nav aria-label="Primary navigation" class="flex flex-wrap items-center gap-x-5 gap-y-2 font-sans text-ui-sm text-ink-muted">
 {% if show_menu %}
-            <div class="menu">
-                <ul class="menu-list">
 {% for page in menu_pages %}
-                    <li{% if page.selected %} class="menu-selected"{% endif %}><a href="{{ page.link }}">{{ page.name }}</a></li>
+                    <a href="{{ page.link }}" class="{% if page.selected %}text-ink font-medium border-b border-ink pb-0.5{% else %}hover:text-link{% endif %}">{{ page.name }}</a>
 {% endfor %}
-                    <li><a href="rss.php" class="rss"><img class="rss" src="images/feed.svg" alt="RSS feed" /></a></li>
-                </ul>
-            </div>
 {% endif %}
-<!-- Matomo -->
-<script>
-  var _paq = window._paq = window._paq || [];
-  /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
-  _paq.push(['trackPageView']);
-  _paq.push(['enableLinkTracking']);
-  (function() {
-    var u="https://matomo.foolstep.com/";
-    _paq.push(['setTrackerUrl', u+'matomo.php']);
-    _paq.push(['setSiteId', '1']);
-    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
-    g.type='text/javascript'; g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
-  })();
-</script>
-<!-- End Matomo Code -->
+                    <a href="rss.php" class="hover:text-link">RSS feed</a>
+                    <a href="{{ project_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-link">GitHub</a>
+                </nav>
+            </div>
         </header>
-        <main>
+        <main class="flex-1 w-full max-w-[95%] mx-auto px-0 py-6 flex flex-col gap-8">
 {% block content %}{% endblock %}
         </main>
-        <footer>
-            <a class="github-fork-ribbon" href="{{ project_url }}" data-ribbon="Fork me on GitHub" title="Fork me on GitHub">Fork me on GitHub</a>
-            <div class="theme-switch-wrapper">
-                <label class="theme-switch" for="checkbox">
-                    <input type="checkbox" id="checkbox" />
-                    <div class="slider round"></div>
-                </label>
+        <footer class="border-t border-rule bg-sheet mt-auto">
+            <div class="max-w-[95%] mx-auto px-0 py-4 flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-4 font-sans text-ui-xs text-ink-muted">
+                <span>{{ project_title }}</span>
+                <div class="flex items-center gap-4">
+                    <span class="font-mono text-code-xs">#mesamatrix:matrix.org</span>
+                    <a href="{{ project_url }}" target="_blank" rel="noopener noreferrer" class="text-link hover:underline">Fork me on GitHub</a>
+                </div>
             </div>
         </footer>
+
+        {# Matomo #}
+        <script>
+          var _paq = window._paq = window._paq || [];
+          _paq.push(['trackPageView']);
+          _paq.push(['enableLinkTracking']);
+          (function() {
+            var u="https://matomo.foolstep.com/";
+            _paq.push(['setTrackerUrl', u+'matomo.php']);
+            _paq.push(['setSiteId', '1']);
+            var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+            g.type='text/javascript'; g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
+          })();
+        </script>
+
+        <div class="fixed bottom-4 right-4 z-40 flex items-center gap-2">
+          <button id="back-to-top" type="button" aria-label="Back to top" title="Back to top"
+                  class="items-center justify-center w-11 h-11 rounded-full bg-ink text-sheet shadow-lg hover:opacity-90 transition-opacity"
+                  style="display:none;">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_upward</span>
+          </button>
+          <button id="theme-toggle" type="button" aria-label="Toggle color theme" aria-pressed="false" title="Toggle color theme"
+                  class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-sheet text-ink border border-rule shadow-lg hover:bg-subtle transition-colors">
+              <span class="material-symbols-outlined text-[20px]" id="theme-icon" aria-hidden="true">dark_mode</span>
+          </button>
+          <button id="filters-toggle" type="button" aria-expanded="false" aria-controls="filters-modal" aria-label="Filters" title="Filters"
+                  class="hidden items-center justify-center w-11 h-11 rounded-full bg-sheet text-ink border border-rule shadow-lg hover:bg-subtle transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+          </button>
+        </div>
+
+        <script>
+            (function () {
+                const btn = document.getElementById('theme-toggle');
+                const icon = document.getElementById('theme-icon');
+                function applyTheme(dark) {
+                    document.documentElement.classList.toggle('dark', dark);
+                    // Legacy pages still rely on body classes for their tables.
+                    document.body.classList.toggle('dark-theme', dark);
+                    document.body.classList.toggle('light-theme', !dark);
+                    if (icon) icon.textContent = dark ? 'light_mode' : 'dark_mode';
+                    if (btn) {
+                        btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+                        btn.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+                    }
+                }
+                applyTheme(document.documentElement.classList.contains('dark'));
+                if (btn) btn.addEventListener('click', function () {
+                    const next = !document.documentElement.classList.contains('dark');
+                    try {
+                        localStorage.setItem('mesamatrix-theme', next ? 'dark' : 'light');
+                        localStorage.setItem('preferred-theme', next ? 'dark-theme' : 'light-theme');
+                    } catch (e) { /* storage blocked */ }
+                    applyTheme(next);
+                });
+            })();
+        </script>
+        <script>
+            (function () {
+                const btn = document.getElementById('back-to-top');
+                if (!btn) return;
+                function update() {
+                    btn.style.display = window.scrollY > 300 ? 'inline-flex' : 'none';
+                }
+                window.addEventListener('scroll', update, { passive: true });
+                window.addEventListener('resize', update);
+                btn.addEventListener('click', function () {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+                update();
+            })();
+        </script>
     </body>
 </html>
