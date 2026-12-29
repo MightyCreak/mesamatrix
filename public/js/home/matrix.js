@@ -256,6 +256,9 @@
     noResults.textContent = 'No extensions match the current filters.';
     frag.appendChild(noResults);
     container.appendChild(frag);
+    container.querySelectorAll('.matrix-scroll').forEach(function (wrap) {
+      wrap.addEventListener('scroll', scheduleStickyOffsets, { passive: true });
+    });
     // Apply the current filters without rebuilding the matrix again.
     applyFilters(api);
 
@@ -345,11 +348,17 @@
         el.style.display = show ? '' : 'none';
       });
     });
+    stickyHeaderDirty = true;
     scheduleStickyOffsets();
   }
 
-  // Native sticky headers need the height of the sticky API bar and table heads.
+  // Mirror the active table header in a fixed overlay. Native position:sticky
+  // inside the horizontal .matrix-scroll wrapper does not follow vertical
+  // scroll in Firefox mobile, and the sticky table head can paint over the
+  // mobile API dropdown because both share a z-index.
   let stickyOffsetsRaf = null;
+  let stickyOverlay = null;
+  let stickyHeaderDirty = true;
   function scheduleStickyOffsets() {
     if (stickyOffsetsRaf !== null) return;
     stickyOffsetsRaf = requestAnimationFrame(function () {
@@ -358,20 +367,72 @@
     });
   }
   function updateStickyOffsets() {
-    const root = document.documentElement;
+    if (!stickyOverlay) {
+      stickyOverlay = document.createElement('div');
+      stickyOverlay.id = 'mm-sticky-header';
+      stickyOverlay.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(stickyOverlay);
+    }
+
     const bar = document.getElementById('api-sticky');
-    if (bar) root.style.setProperty('--mm-sticky-top', bar.offsetHeight + 'px');
-    let maxHead = 0;
-    let maxVendorRow = 0;
-    document.querySelectorAll('#matrix-sections thead').forEach(function (thead) {
-      if (thead.offsetParent === null) return;
-      maxHead = Math.max(maxHead, thead.offsetHeight);
-      const firstRow = thead.rows[0];
-      if (firstRow) maxVendorRow = Math.max(maxVendorRow, firstRow.offsetHeight);
-    });
-    root.style.setProperty('--mm-thead-h', maxHead + 'px');
-    root.style.setProperty('--mm-vendor-row-h', maxVendorRow + 'px');
+    const stickyTop = bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0;
+    let activeWrap = null;
+    let activeTable = null;
+    let activeThead = null;
+    let activeScoreRows = [];
+    for (const sec of document.querySelectorAll('#matrix-sections > section')) {
+      if (sec.style.display === 'none') continue;
+      const wrap = sec.querySelector('.matrix-scroll');
+      const table = wrap && wrap.querySelector('table');
+      const thead = table && table.querySelector('thead');
+      if (!wrap || !table || !thead) continue;
+      const scoreRows = Array.from(table.querySelectorAll('tbody > tr.mm-score-row'))
+        .filter(row => row.style.display !== 'none');
+      const headerHeight = thead.offsetHeight + scoreRows.reduce((sum, row) => sum + row.offsetHeight, 0);
+      const tableRect = table.getBoundingClientRect();
+      if (tableRect.top <= stickyTop && tableRect.bottom > stickyTop + headerHeight) {
+        activeWrap = wrap;
+        activeTable = table;
+        activeThead = thead;
+        activeScoreRows = scoreRows;
+        break;
+      }
+    }
+
+    if (!activeWrap || !activeTable || !activeThead) {
+      stickyOverlay.style.display = 'none';
+      return;
+    }
+
+    if (stickyOverlay._source !== activeThead || stickyHeaderDirty) {
+      stickyOverlay.innerHTML = '';
+      const cloneTable = activeTable.cloneNode(false);
+      cloneTable.removeAttribute('style');
+      cloneTable.appendChild(activeThead.cloneNode(true));
+      if (activeScoreRows.length) {
+        const tbody = document.createElement('tbody');
+        activeScoreRows.forEach(row => tbody.appendChild(row.cloneNode(true)));
+        cloneTable.appendChild(tbody);
+      }
+      stickyOverlay.appendChild(cloneTable);
+      stickyOverlay._source = activeThead;
+      stickyHeaderDirty = false;
+    }
+
+    const wrapRect = activeWrap.getBoundingClientRect();
+    const cloneTable = stickyOverlay.firstElementChild;
+    const tableWidth = activeTable.offsetWidth + 'px';
+    if (cloneTable.style.width !== tableWidth) {
+      cloneTable.style.width = tableWidth;
+      cloneTable.style.minWidth = tableWidth;
+    }
+    stickyOverlay.style.display = 'block';
+    stickyOverlay.style.top = stickyTop + 'px';
+    stickyOverlay.style.left = wrapRect.left + 'px';
+    stickyOverlay.style.width = wrapRect.width + 'px';
+    cloneTable.style.transform = 'translateX(' + (-activeWrap.scrollLeft) + 'px)';
   }
+  window.addEventListener('scroll', scheduleStickyOffsets, { passive: true });
   window.addEventListener('resize', scheduleStickyOffsets);
   window.addEventListener('load', scheduleStickyOffsets);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleStickyOffsets);

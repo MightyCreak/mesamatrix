@@ -104,16 +104,19 @@
                 width: 13px;
                 border-top: 1px solid var(--c-rule-strong);
             }
-            /* Horizontal scroll without breaking native vertical sticky headers. */
+            /* Horizontal scroll wrapper for the matrix tables. */
             .matrix-scroll { overflow-x: auto; overflow-y: clip; }
-            /* Keep cell borders attached to sticky headers/score rows. */
+            /* Keep cell borders attached to the table header. */
             .matrix-scroll table { border-collapse: separate; border-spacing: 0; table-layout: fixed; }
             .matrix-scroll thead th { border-bottom: 1px solid var(--c-rule); }
             .matrix-scroll tbody tr > td { border-bottom: 1px solid var(--c-rule); }
             .matrix-scroll tbody tr:last-child > td { border-bottom: 0; }
-            .matrix-scroll thead tr:first-child th { position: sticky; top: var(--mm-sticky-top, 0px); z-index: 30; }
-            .matrix-scroll thead tr:nth-child(2) th { position: sticky; top: calc(var(--mm-sticky-top, 0px) + var(--mm-vendor-row-h, 0px)); z-index: 29; }
-            .matrix-scroll .mm-score-row td { position: sticky; top: calc(var(--mm-sticky-top, 0px) + var(--mm-thead-h, 0px)); z-index: 20; }
+            /* Native sticky fails inside horizontal scrollers in Firefox mobile;
+             * matrix.js mirrors the active table head in a fixed overlay instead. */
+            #mm-sticky-header { position: fixed; z-index: 20; overflow: hidden; display: none; }
+            #mm-sticky-header table { border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+            #mm-sticky-header thead th { border-bottom: 1px solid var(--c-rule); }
+            #mm-sticky-header tbody tr > td { border-bottom: 1px solid var(--c-rule); }
         </style>
 
 {% for script in js_scripts %}
