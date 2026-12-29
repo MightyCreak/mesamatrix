@@ -2,6 +2,7 @@
  * This file is part of mesamatrix.
  *
  * Copyright (C) 2014 Romain "Creak" Failliot.
+ * Copyright (C) 2026 Andrew Gigena.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
@@ -23,29 +24,10 @@ function fillZeros(number, size) {
     var absNum = String(Math.abs(number));
     var numZeros = size - absNum.length;
     var res = "";
-    if(number < 0)
+    if (number < 0)
         res = "-";
     res += Array(numZeros + 1).join("0") + absNum;
     return res;
-}
-
-function getLocalDate(text) {
-    var eventDate = new Date(text);
-    var year = eventDate.getFullYear();
-    var month = fillZeros(eventDate.getMonth() + 1, 2);
-    var day = fillZeros(eventDate.getDate(), 2);
-    var hours = fillZeros(eventDate.getHours(), 2);
-    var minutes = fillZeros(eventDate.getMinutes(), 2);
-    var seconds = fillZeros(eventDate.getSeconds(), 2);
-    var timezoneOffset = -eventDate.getTimezoneOffset();
-    var timezoneMinutes = Math.abs(timezoneOffset);
-    var timezoneHours = Math.floor(timezoneMinutes / 60);
-    timezoneMinutes -= timezoneHours * 60;
-    timezoneHours = fillZeros(timezoneHours, 2);
-    timezoneMinutes = fillZeros(timezoneMinutes, 2);
-    if(timezoneMinutes >= 0)
-        timezoneHours = "+" + timezoneHours;
-    return year + "-" + month + "-" + day + " " + hours + ":" + minutes + ":" + seconds + " (GMT " + timezoneHours + timezoneMinutes + ")";
 }
 
 function getRelativeDate(text) {
@@ -54,40 +36,41 @@ function getRelativeDate(text) {
     const MINS_IN_WEEK = 10080;     // 60 * 24 * 7
     const MINS_IN_MONTH = 43200;    // 60 * 24 * 30
 
-    var eventDate = new Date(text);
-    var relTimeInMin = (Date.now() - eventDate.getTime()) / (1000 * 60);
+    var eventMs = Date.parse(text);
+    if (isNaN(eventMs))
+        return String(text);
+    var relTimeInMin = (Date.now() - eventMs) / 60000;
 
-    if(relTimeInMin < 5)               // Less than 5 minutes ago
+    if (relTimeInMin < 5)               // Less than 5 minutes ago
         return "just now";
 
-    if(relTimeInMin < MINS_IN_HOUR) {
-        return Math.round(((relTimeInMin / MINS_IN_HOUR) / 5) * 5) + " minutes";
+    if (relTimeInMin < MINS_IN_HOUR) {
+        var numMins = Math.round(relTimeInMin);
+        return numMins + " " + (numMins == 1 ? "minute" : "minutes");
     }
 
-    if(relTimeInMin < MINS_IN_DAY) {
+    if (relTimeInMin < MINS_IN_DAY) {
         var numHours = Math.round(relTimeInMin / MINS_IN_HOUR);
         return numHours + " " + (numHours == 1 ? "hour" : "hours");
     }
 
-    if(relTimeInMin < MINS_IN_WEEK) {
+    if (relTimeInMin < MINS_IN_WEEK) {
         var numDays = Math.round(relTimeInMin / MINS_IN_DAY);
         return numDays + " " + (numDays == 1 ? "day" : "days");
     }
 
-    if(relTimeInMin < MINS_IN_MONTH) {
+    if (relTimeInMin < MINS_IN_MONTH) {
         var numWeeks = Math.round(relTimeInMin / MINS_IN_WEEK);
         return numWeeks + " " + (numWeeks == 1 ? "week" : "weeks");
     }
 
-    if(relTimeInMin < MINS_IN_MONTH * 3) {
+    if (relTimeInMin < MINS_IN_MONTH * 3) {
         var numMonths = Math.round(relTimeInMin / MINS_IN_MONTH);
         return numMonths + " " + (numMonths == 1 ? "month" : "months");
     }
 
-    var year = eventDate.getFullYear();
-    var month = fillZeros(eventDate.getMonth() + 1, 2);
-    var day = fillZeros(eventDate.getDate(), 2);
-    return year + "-" + month + "-" + day;
+    var d = new Date(eventMs);
+    return String(d.getUTCFullYear()) + "-" + fillZeros(d.getUTCMonth() + 1, 2) + "-" + fillZeros(d.getUTCDate(), 2);
 }
 
 function parametricBlend(t) {
@@ -96,112 +79,14 @@ function parametricBlend(t) {
 }
 
 function manageDates() {
-    // Convert to relative date.
-    $('.toRelativeDate').each(function() {
-        $(this).text(getRelativeDate($(this).data('timestamp')));
-    });
-
-    // Convert to local date.
-    $('.toLocalDate').each(function() {
-        $(this).text(getLocalDate($(this).data('timestamp')));
-    });
-
-    // adjust the opacity of the 'modified' text based on age
-    const timeNow = Date.now() / 1000;
+    // Adjust the opacity of date text based on age: fades out old dates on purpose.
     const timeConst = 31536000; // A year in seconds
-    $('.task span').each(function() {
-        var timeDiff = timeNow - $(this).data('timestamp');
+    var nowSeconds = Math.floor(Date.now() / 1000);
+    document.querySelectorAll('span[data-timestamp]').forEach(function (el) {
+        var timeDiff = nowSeconds - Number(el.dataset.timestamp);
         var opacity = 1.0 - parametricBlend(Math.min(timeDiff, timeConst) / timeConst);
-        $(this).css('opacity', opacity);
+        el.style.opacity = opacity;
     });
 }
 
-function manageMatrixCellsHighlight() {
-    $('.matrix').delegate('td', 'mouseover mouseleave', function(e) {
-        // Get cell, row and table elements
-        var cell = $(this);
-        var row = cell.closest('tr');
-
-        // Should highlight row
-        var highlightRow = row.hasClass('extension');
-
-        // Should highlight column
-        var columnIdx = cell.index();
-        var highlightCol = $('.matrix colgroup').eq(columnIdx).hasClass('hl');
-        if (highlightCol) {
-            highlightCol = cell.hasClass('task');
-            if (!highlightCol)
-                highlightCol = cell.hasClass('hCellHeader') && !cell.attr('colspan');
-        }
-
-        if (e.type == 'mouseover') {
-            if (highlightRow) {
-                row.find('td').each(function() {
-                    $(this).addClass('hover');
-                });
-            }
-            if (highlightCol) {
-                var table = row.closest('table');
-                table.find('.extension td:nth-child(' + (columnIdx + 1) + ')').each(function() {
-                    $(this).addClass('hover');
-                });
-            }
-        }
-        else {
-            if (highlightRow) {
-                row.find('td').each(function() {
-                    $(this).removeClass('hover');
-                });
-            }
-            if (highlightCol) {
-                var table = row.closest('table');
-                table.find('.extension td:nth-child(' + (columnIdx + 1) + ')').each(function() {
-                    $(this).removeClass("hover");
-                });
-            }
-        }
-    });
-}
-
-function manageTheme() {
-    // Apply preferred theme, if defined.
-    const currentTheme = window.localStorage.getItem("preferred-theme");
-    if (currentTheme !== null) {
-        document.body.classList.toggle(currentTheme);
-    }
-
-    // Get switch button and OS preference.
-    const switchBtn = document.querySelector('.theme-switch input[type="checkbox"]');
-    const prefersDarkScheme = window.matchMedia("(prefers-color-scheme: dark)");
-
-    // Change button state depending on current theme.
-    if ((currentTheme !== null && currentTheme === "dark-theme") ||
-        (prefersDarkScheme.matches && (currentTheme === null || currentTheme === "dark-theme"))) {
-        switchBtn.checked = true;
-    }
-
-    // Listen for a click on the button.
-    switchBtn.addEventListener("change", function() {
-        if (prefersDarkScheme.matches) {
-            // If OS pref matches dark mode, apply the .light-theme class to override those styles
-            const darkThemeEnabled = document.body.classList.toggle("dark-theme");
-            document.body.classList.toggle("light-theme");
-            window.localStorage.setItem("preferred-theme", darkThemeEnabled ? "dark-theme" : "light-theme");
-        }
-        else {
-            // Otherwise, apply the .dark-theme class to override the default light styles
-            const darkThemeEnabled = document.body.classList.toggle("dark-theme");
-            document.body.classList.toggle("light-theme");
-            window.localStorage.setItem("preferred-theme", darkThemeEnabled ? "dark-theme" : "light-theme");
-        }
-    });
-}
-
-$(document).ready(function () {
-    manageTheme();
-    manageDates();
-    manageMatrixCellsHighlight();
-
-    // Add tipsy for the footnote.
-    $('.footnote').tipsy({gravity: 'w', fade: true});
-});
+document.addEventListener('DOMContentLoaded', manageDates);

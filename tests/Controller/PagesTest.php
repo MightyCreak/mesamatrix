@@ -6,6 +6,7 @@ declare(strict_types=1);
  * This file is part of mesamatrix.
  *
  * Copyright (C) 2026 Romain "Creak" Failliot.
+ * Copyright (C) 2026 Andrew Gigena.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
@@ -115,39 +116,41 @@ final class PagesTest extends TestCase
     {
         $doc = $this->render(AboutController::class);
 
-        $authors = array_map(fn ($li) => $li->textContent, iterator_to_array($doc->querySelectorAll('h3 + ul li')));
-        $this->assertContains("Romain 'Creak' Failliot", $authors);
+        $items = array_map(fn ($li) => $li->textContent, iterator_to_array($doc->querySelectorAll('main li')));
+        $this->assertContains("Romain 'Creak' Failliot", $items);
     }
 
     public function testDonateListsContributorsByYear(): void
     {
         $doc = $this->render(DonateController::class);
 
-        $names = array_map(
-            fn ($td) => $td->textContent,
-            iterator_to_array($doc->querySelectorAll('td.contributor-name'))
-        );
-        // The current year (without donations) always comes first, so only
-        // 2025 (by donation desc) and 2024 are detailed; older years only show
-        // a total row, with an empty name cell.
-        $this->assertSame(['Alice', 'Tom & Jerry', '', 'Bob', '', '', ''], $names);
-        $this->assertSame(
-            'No donation yet, be the first to donate!',
-            $doc->querySelector('.contributor-list h3 + p')?->textContent
-        );
+        $names = [];
+        $dates = [];
+        $totals = [];
+        $emptyMessage = false;
+        foreach ($doc->querySelectorAll('table tbody tr') as $tr) {
+            $tds = $tr->querySelectorAll('td');
+            if (count($tds) === 1) {
+                $emptyMessage = str_contains($tds[0]->textContent, 'No donation yet, be the first to donate!');
+            } elseif (count($tds) === 2) {
+                $totals[] = trim($tds[1]->textContent);
+            } else {
+                $dates[] = trim($tds[1]->textContent);
+                $names[] = trim($tds[2]->textContent);
+            }
+        }
 
-        $dates = array_map(
-            fn ($td) => $td->textContent,
-            iterator_to_array($doc->querySelectorAll('td.contributor-date'))
-        );
-        // Dates keep the timezone they were recorded in.
-        $this->assertSame(['2025-03-14', '2025-12-31', '2024-06-01'], $dates);
-
-        $totals = array_map(
-            fn ($td) => $td->textContent,
-            iterator_to_array($doc->querySelectorAll('td.contributor-total-donation'))
-        );
-        $this->assertSame(["CA$\u{a0}27.50", "CA$\u{a0}12.34", "CA$\u{a0}5.00", "CA$\u{a0}100.00"], $totals);
+        // All years are listed in one table, each with its own total.
+        $this->assertSame(['Alice', 'Tom & Jerry', 'Bob', 'Dave', 'Frank'], $names);
+        $this->assertSame(['2025-03-14', '2025-12-31', '2024-06-01', '2023-01-02', '2021-09-09'], $dates);
+        $this->assertSame([
+            'Total: CA$ 0.00',
+            'Total: CA$ 27.50',
+            'Total: CA$ 12.34',
+            'Total: CA$ 5.00',
+            'Total: CA$ 100.00',
+        ], $totals);
+        $this->assertTrue($emptyMessage);
     }
 
     public function testNotSetUpPageExplainsHowToSetUp(): void

@@ -6,6 +6,7 @@ declare(strict_types=1);
  * This file is part of mesamatrix.
  *
  * Copyright (C) 2014-2017 Romain "Creak" Failliot.
+ * Copyright (C) 2026 Andrew Gigena.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
@@ -40,9 +41,6 @@ abstract class BaseController
     private int $pageIdx = -1;
 
     /** @var string[] */
-    private array $cssScripts = [];
-
-    /** @var string[] */
     private array $jsScripts = [];
 
     public function __construct(
@@ -51,10 +49,6 @@ abstract class BaseController
         protected readonly Paths $paths,
         protected readonly Environment $twig,
     ) {
-        $this->addCssScript('css/gh-fork-ribbon.css');
-        $this->addCssScript('css/style.css?v=' . ($this->config->getValue("info", "version")));
-
-        $this->addJsScript('js/jquery-3.7.0.min.js');
         $this->addJsScript('js/script.js');
     }
 
@@ -73,15 +67,6 @@ abstract class BaseController
     {
         $index = array_search($page, array_keys($this->pages), true);
         $this->pageIdx = $index === false ? -1 : $index;
-    }
-
-    /**
-     * Add a CSS script to include in the HTML page header.
-     * @param string $script The script path.
-     */
-    final public function addCssScript(string $script): void
-    {
-        $this->cssScripts[] = $script;
     }
 
     /**
@@ -142,14 +127,19 @@ abstract class BaseController
             ++$i;
         }
 
+        $bannerPath = $this->paths->root() . '/public/images/banner.svg';
+        $bannerSvg = is_file($bannerPath) ? (string) file_get_contents($bannerPath) : '';
+        // Strip the XML declaration so the SVG can be inlined in HTML5.
+        $bannerSvg = preg_replace('/<\?xml[^?]*\?>\s*/', '', $bannerSvg);
+
         return [
             'project_title' => $this->config->getValue("info", "title"),
             'project_description' => $this->config->getValue("info", "description"),
             'project_url' => $this->config->getValue("info", "project_url"),
-            'css_scripts' => $this->cssScripts,
             'js_scripts' => $this->jsScripts,
             'show_menu' => $this->showMenu,
             'menu_pages' => $menuPages,
+            'banner_svg' => $bannerSvg,
         ];
     }
 }

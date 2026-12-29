@@ -4,9 +4,25 @@
 #  * webapp: Apache and PHP, which serve the website.
 
 #################
-## Build image
+## CSS image
 ##
 
+FROM node:20-alpine AS css
+
+WORKDIR /app
+
+COPY tailwind.config.js ./
+COPY public/css/input.css ./public/css/input.css
+COPY templates ./templates/
+COPY public/js ./public/js/
+
+RUN npm install -g tailwindcss@3.4.17 >/dev/null 2>&1 && \
+    tailwindcss -i ./public/css/input.css -o ./public/css/tailwind.css --minify
+
+#################
+## Build image
+##
+ 
 FROM alpine:3.24 AS build
 
 RUN apk add --no-cache composer
@@ -16,6 +32,7 @@ WORKDIR /app
 RUN mkdir config public src templates vendor
 COPY config ./config/
 COPY public ./public/
+COPY --from=css /app/public/css/tailwind.css ./public/css/tailwind.css
 COPY scripts ./scripts/
 COPY src ./src/
 COPY templates ./templates/

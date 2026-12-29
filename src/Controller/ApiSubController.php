@@ -6,6 +6,7 @@
  * This file is part of mesamatrix.
  *
  * Copyright (C) 2014-2021 Romain "Creak" Failliot.
+ * Copyright (C) 2026 Andrew Gigena.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
@@ -46,8 +47,9 @@ class ApiSubController
 
     /**
      * @param SimpleXMLElement $xml The features XML (see FeaturesXmlLoader).
+     * @return bool False if the API is not present in the XML.
      */
-    public function prepare(SimpleXMLElement $xml): void
+    public function prepare(SimpleXMLElement $xml): bool
     {
         $this->xml = $xml;
 
@@ -59,8 +61,13 @@ class ApiSubController
             }
         }
 
+        if ($xmlApi === null) {
+            return false;
+        }
+
         $this->createLeaderboard($xmlApi);
         $this->createMatrixModel($xmlApi);
+        return true;
     }
 
     private function createLeaderboard(SimpleXMLElement $xmlApi): void
@@ -327,7 +334,10 @@ class ApiSubController
         }
 
         // Every occurrence of the link text in the name becomes a link.
-        $linkHref = (string) $xmlExt->link['href'];
+        $linkHref = $this->sanitizeHref((string) $xmlExt->link['href']);
+        if ($linkHref === null) {
+            return [['text' => $name, 'href' => null]];
+        }
         $parts = [];
         foreach (explode($linkText, $name) as $i => $text) {
             if ($i > 0) {
@@ -342,7 +352,26 @@ class ApiSubController
     }
 
     /**
-     * Get the data needed by the `_api.html.twig` template.
+     * Allow only http(s) or relative URLs in extension links.
+     */
+    private function sanitizeHref(string $href): ?string
+    {
+        $href = trim($href);
+        if ($href === '') {
+            return null;
+        }
+        $scheme = parse_url($href, PHP_URL_SCHEME);
+        if ($scheme === false) {
+            return null;
+        }
+        if ($scheme === null) {
+            return $href;
+        }
+        return in_array(strtolower($scheme), ['http', 'https'], true) ? $href : null;
+    }
+
+    /**
+     * Get the view model consumed by HomeController.
      *
      * @return array<string, mixed>|null Null if there is nothing to show.
      */
@@ -383,13 +412,6 @@ class ApiSubController
 
             $rows[] = [
                 'rank' => $rank,
-                'row_class' => match ($rank) {
-                    1 => 'lbCol-1st',
-                    2 => 'lbCol-2nd',
-                    3 => 'lbCol-3rd',
-                    default => '',
-                },
-                'same_rank' => $sameRank,
                 'driver' => (string) $driverName,
                 'pct_score' => sprintf("%.1f%%", $driverScore->getScore() * 100),
                 'num_exts_done' => $numExtsDone,
