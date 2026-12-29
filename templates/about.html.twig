@@ -1,47 +1,77 @@
 {% extends 'base.html.twig' %}
 
 {% block content %}
-<h1>About Mesamatrix</h1>
-<h2>How it works</h2>
-<p>
-    The Mesa <a href="{{ mesa_web }}" target="_blank">git repo</a> is frequently fetched and, if there is a new commit for
-    the <a href="{{ mesa_web }}/blob/{{ mesa_branch }}/docs/features.txt" target="_blank">features.txt</a> text file, a
-    <abbr title="PHP: Hypertext Preprocessor">PHP</abbr> script will parse it and format it into
-    <abbr title="Extensible Markup Language">XML</abbr>. Then another PHP script displays the data into the
-    <abbr title="Hypertext Markup Language">HTML</abbr> you can see here.
-</p>
-<h2>Source code</h2>
-<p>
-    The code is free and licensed under <abbr title="Affero General Public License">AGPL</abbr> v3. If you want to
-    report a bug, participate to the project or simply browse the code: <a href="{{ project_url }}">{{ project_url }}</a></p>
-<p>
-    <a href="https://www.gnu.org/licenses/agpl.html">
-        <img src="https://www.gnu.org/graphics/agplv3-155x51.png" alt="Logo AGPLv3" height="51" />
-    </a>
-</p>
-<h2>Contact</h2>
-<p>
-    Feel free to join the Matrix room
-    <a href="https://matrix.to/#/#mesamatrix:matrix.org" target="_blank">#mesamatrix:matrix.org</a> and discuss.
-</p>
-<h3>Authors</h3>
-<ul>
+    <div class="pb-4 border-b border-rule">
+        <h1 class="font-sans text-report-title text-ink">About Mesamatrix</h1>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 flex flex-col gap-6">
+            <section class="bg-sheet border border-rule rounded-sm p-4 flex flex-col gap-2">
+                <h2 class="font-sans text-section-title text-ink">How it works</h2>
+                <p class="font-sans text-prose-sm text-ink-muted">
+                    The Mesa git repository is frequently fetched and, whenever there is a new commit for
+                    <span class="font-mono text-code-xs text-ink bg-subtle px-1 py-0.5 rounded-xs border border-rule">docs/features.txt</span>,
+                    a parser formats the feature matrix into structured XML and renders the HTML tables displayed on this site.
+                </p>
+            </section>
+
+            <section class="bg-sheet border border-rule rounded-sm p-4 flex flex-col gap-3">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 class="font-sans text-section-title text-ink">Source code</h2>
+                </div>
+                <p class="font-sans text-prose-sm text-ink-muted">
+                    The code is free and licensed under <strong class="font-medium text-ink">AGPL v3</strong>. If you want to report a bug, participate in the project, or simply browse the source code:
+                </p>
+                <div>
+                    <a href="{{ project_url }}" target="_blank" rel="noopener noreferrer" class="font-mono text-code-sm text-link hover:underline">
+                        {{ project_url }}
+                    </a>
+                </div>
+            </section>
+
+            <section class="bg-sheet border border-rule rounded-sm p-4 flex flex-col gap-2">
+                <h2 class="font-sans text-section-title text-ink">Contact</h2>
+                <p class="font-sans text-prose-sm text-ink-muted">
+                    Feel free to join the Matrix room
+                    <span class="font-mono text-code-xs text-ink bg-subtle px-1 py-0.5 rounded-xs border border-rule">#mesamatrix:matrix.org</span>
+                    and discuss.
+                </p>
+            </section>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col gap-6">
+            <section class="bg-sheet border border-rule rounded-sm overflow-hidden">
+                <div class="px-4 py-2.5 bg-subtle border-b border-rule">
+                    <h2 class="font-sans text-sub-title text-ink">Authors</h2>
+                </div>
+                <ul class="divide-y divide-rule">
 {% for author in authors %}
 {% if author.url is not null %}
-    <li><a href="{{ author.url }}">{{ author.name }}</a></li>
+                    <li class="px-4 py-2.5 font-sans text-prose-sm text-ink"><a href="{{ author.url }}" class="text-link hover:underline">{{ author.name }}</a></li>
 {% else %}
-    <li>{{ author.name }}</li>
+                    <li class="px-4 py-2.5 font-sans text-prose-sm text-ink">{{ author.name }}</li>
 {% endif %}
 {% endfor %}
-</ul>
-<h2>See also</h2>
-<p>Here are few links to learn more about the Linux graphics drivers:</p>
-<ul>
-    <li>Freedesktop.org: <a href="https://secure.freedesktop.org/~imirkin/glxinfo/glxinfo.html">Ilia Mirkin's glxinfo matrix</a></li>
-    <li>Freedesktop.org: <a href="https://xorg.freedesktop.org/wiki/RadeonFeature/">Radeon Feature</a></li>
-    <li>Freedesktop.org: <a href="https://nouveau.freedesktop.org/FeatureMatrix.html">Nouveau Feature Matrix</a></li>
-    <li>Wikipedia (en): <a href="https://en.wikipedia.org/wiki/Mesa_%28computer_graphics%29" title="Mesa (computer graphics)">Mesa (computer graphics)</a></li>
-    <li>Wikipedia (en): <a href="https://en.wikipedia.org/wiki/Radeon" title="Radeon">Radeon</a></li>
-    <li>Wikipedia (en): <a href="https://en.wikipedia.org/wiki/Nouveau_%28software%29" title="Nouveau (software)">Nouveau (software)</a></li>
-</ul>
+                </ul>
+            </section>
+
+            <section class="bg-sheet border border-rule rounded-sm overflow-hidden">
+                <div class="px-4 py-2.5 bg-subtle border-b border-rule">
+                    <h2 class="font-sans text-sub-title text-ink">See also</h2>
+                </div>
+                <div class="p-4 flex flex-col gap-2.5">
+                    <p class="font-sans text-prose-sm text-ink-muted">Learn more about Linux graphics drivers:</p>
+                    <ul class="flex flex-col gap-1.5 font-sans text-prose-sm">
+                        <li><a href="https://people.freedesktop.org/~imirkin/glxinfo/" target="_blank" rel="noopener noreferrer" class="text-link hover:underline">Freedesktop.org: Ilia Mirkin's glxinfo matrix</a></li>
+                        <li><a href="https://www.x.org/wiki/RadeonFeature/" target="_blank" rel="noopener noreferrer" class="text-link hover:underline">Freedesktop.org: Radeon Feature</a></li>
+                        <li><a href="https://nouveau.freedesktop.org/FeatureMatrix.html" target="_blank" rel="noopener noreferrer" class="text-link hover:underline">Freedesktop.org: Nouveau Feature Matrix</a></li>
+                        <li><a href="https://en.wikipedia.org/wiki/Mesa_(computer_graphics)" target="_blank" rel="noopener noreferrer" class="text-link hover:underline">Wikipedia (en): Mesa (computer graphics)</a></li>
+                        <li><a href="https://en.wikipedia.org/wiki/Radeon" target="_blank" rel="noopener noreferrer" class="text-link hover:underline">Wikipedia (en): Radeon</a></li>
+                        <li><a href="https://en.wikipedia.org/wiki/Nouveau_(software)" target="_blank" rel="noopener noreferrer" class="text-link hover:underline">Wikipedia (en): Nouveau (software)</a></li>
+                    </ul>
+                </div>
+            </section>
+        </div>
+    </div>
 {% endblock %}

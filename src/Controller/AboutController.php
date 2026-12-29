@@ -6,6 +6,7 @@ declare(strict_types=1);
  * This file is part of mesamatrix.
  *
  * Copyright (C) 2014-2017 Romain "Creak" Failliot.
+ * Copyright (C) 2026 Andrew Gigena.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
@@ -53,8 +54,7 @@ class AboutController extends BaseController
         }
 
         return [
-            'mesa_web' => $this->config->getValue('git', 'mesa_web'),
-            'mesa_branch' => $this->config->getValue('git', 'branch'),
+            'page_title' => 'About',
             'authors' => $authors,
         ];
     }

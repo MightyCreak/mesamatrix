@@ -6,6 +6,7 @@ declare(strict_types=1);
  * This file is part of mesamatrix.
  *
  * Copyright (C) 2026 Romain "Creak" Failliot.
+ * Copyright (C) 2026 Andrew Gigena.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
@@ -115,8 +116,8 @@ final class PagesTest extends TestCase
     {
         $doc = $this->render(AboutController::class);
 
-        $authors = array_map(fn ($li) => $li->textContent, iterator_to_array($doc->querySelectorAll('h3 + ul li')));
-        $this->assertContains("Romain 'Creak' Failliot", $authors);
+        $items = array_map(fn ($li) => $li->textContent, iterator_to_array($doc->querySelectorAll('main li')));
+        $this->assertContains("Romain 'Creak' Failliot", $items);
     }
 
     public function testDonateListsContributorsByYear(): void
